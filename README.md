@@ -30,12 +30,12 @@ Get the latest version from the **[Releases page](https://github.com/gaurishanka
   </tr>
   <tr>
     <td align="center"><img src="docs/screenshots/library.png" alt="Library grid with filters" width="260"><br><sub><b>Library</b></sub></td>
-    <td align="center"><img src="docs/screenshots/convert.png" alt="Convert screen with file sources and formats" width="260"><br><sub><b>Convert and compress</b></sub></td>
+    <td align="center"><img src="docs/screenshots/tools.png" alt="Tools tab with convert, PDF and GIF tools" width="260"><br><sub><b>Tools: convert, PDF, GIF, video</b></sub></td>
     <td align="center"><img src="docs/screenshots/system.png" alt="System tab with RAM, CPU, GPU and network stats" width="260"><br><sub><b>System stats</b></sub></td>
   </tr>
   <tr>
     <td align="center"><img src="docs/screenshots/settings.png" alt="Settings with default qualities and toggles" width="260"><br><sub><b>Settings</b></sub></td>
-    <td></td>
+    <td align="center"><img src="docs/screenshots/convert.png" alt="Convert screen with file sources and formats" width="260"><br><sub><b>Convert and compress</b></sub></td>
     <td></td>
   </tr>
 </table>
