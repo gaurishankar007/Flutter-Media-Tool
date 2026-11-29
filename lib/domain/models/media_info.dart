@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:media_tool/domain/models/list_entry.dart';
 import 'package:media_tool/domain/models/post_media.dart';
 import 'package:media_tool/domain/models/preview_stream.dart';
 import 'package:media_tool/domain/models/site.dart';
@@ -32,7 +33,14 @@ final class const MediaInfo({
 
   /// TikTok slideshows: the post's music, for "Save as video".
   final String? musicUrl,
+
+  /// A YouTube playlist or channel: its videos, each downloaded as its own
+  /// job. See docs/features/download.md.
+  final List<ListEntry> entries = const [],
 }) extends Equatable {
+  /// A playlist or channel (choose videos), not a single video or post.
+  bool get isList => entries.isNotEmpty;
+
   /// The engine found a video (quality options apply).
   bool get hasVideo => videoOptions.isNotEmpty;
 
@@ -56,6 +64,7 @@ final class const MediaInfo({
     postId: postId ?? post.postId,
     postMedia: post.postMedia,
     musicUrl: musicUrl ?? post.musicUrl,
+    entries: entries,
   );
 
   @override
@@ -73,5 +82,6 @@ final class const MediaInfo({
     postId,
     postMedia,
     musicUrl,
+    entries,
   ];
 }

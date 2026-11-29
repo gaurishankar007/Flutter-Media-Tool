@@ -5,7 +5,7 @@ import 'package:media_tool/ui/core/themes/app_spacing.dart';
 import 'package:media_tool/ui/core/themes/theme.dart';
 
 /// Warns that the chosen quality needs a slow on-phone conversion.
-class const ReencodeHint({super.key}) extends StatelessWidget {
+class const ReencodeHint({super.key, final String text = DownloadMessages.reencodeHint}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -17,7 +17,7 @@ class const ReencodeHint({super.key}) extends StatelessWidget {
         spacing: AppSpacing.sm,
         children: [
           Icon(Symbols.hourglass_rounded, size: 18, color: colors.warning),
-          Expanded(child: Text(DownloadMessages.reencodeHint, style: context.text.label)),
+          Expanded(child: Text(text, style: context.text.label)),
         ],
       ),
     );

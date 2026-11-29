@@ -67,6 +67,115 @@ enum FileExportApiPigeonInternal {
 
     return innerValue is NSNull
   }
+  static func doubleEquals(_ lhs: Double, _ rhs: Double) -> Bool {
+    return (lhs.isNaN && rhs.isNaN) || lhs == rhs
+  }
+
+  static func doubleHash(_ value: Double, _ hasher: inout Hasher) {
+    if value.isNaN {
+      hasher.combine(0x7FF8000000000000)
+    } else {
+      // Normalize -0.0 to 0.0
+      hasher.combine(value == 0 ? 0 : value)
+    }
+  }
+
+  static func deepEquals(_ lhs: Any?, _ rhs: Any?) -> Bool {
+    let cleanLhs = nilOrValue(lhs) as Any?
+    let cleanRhs = nilOrValue(rhs) as Any?
+    switch (cleanLhs, cleanRhs) {
+    case (nil, nil):
+      return true
+
+    case (nil, _), (_, nil):
+      return false
+
+    case (let lhs as AnyObject, let rhs as AnyObject) where lhs === rhs:
+      return true
+
+    case is (Void, Void):
+      return true
+
+    case (let lhsArray, let rhsArray) as ([Double], [Double]):
+      guard lhsArray.count == rhsArray.count else { return false }
+      for (index, element) in lhsArray.enumerated() {
+        if !doubleEquals(element, rhsArray[index]) {
+          return false
+        }
+      }
+      return true
+
+    case (let lhsArray, let rhsArray) as ([Any?], [Any?]):
+      guard lhsArray.count == rhsArray.count else { return false }
+      for (index, element) in lhsArray.enumerated() {
+        if !deepEquals(element, rhsArray[index]) {
+          return false
+        }
+      }
+      return true
+
+    case (let lhsDictionary, let rhsDictionary) as ([AnyHashable: Any?], [AnyHashable: Any?]):
+      guard lhsDictionary.count == rhsDictionary.count else { return false }
+      for (lhsKey, lhsValue) in lhsDictionary {
+        var found = false
+        for (rhsKey, rhsValue) in rhsDictionary {
+          if deepEquals(lhsKey, rhsKey) {
+            if deepEquals(lhsValue, rhsValue) {
+              found = true
+              break
+            } else {
+              return false
+            }
+          }
+        }
+        if !found { return false }
+      }
+      return true
+
+    case (let lhs as Double, let rhs as Double):
+      return doubleEquals(lhs, rhs)
+
+    case (let lhsHashable, let rhsHashable) as (AnyHashable, AnyHashable):
+      return lhsHashable == rhsHashable
+
+    default:
+      return false
+    }
+  }
+
+  static func deepHash(value: Any?, hasher: inout Hasher) {
+    let cleanValue = nilOrValue(value) as Any?
+    if let cleanValue = cleanValue {
+      if let doubleValue = cleanValue as? Double {
+        doubleHash(doubleValue, &hasher)
+      } else if let valueList = cleanValue as? [Any?] {
+        for item in valueList {
+          deepHash(value: item, hasher: &hasher)
+        }
+      } else if let valueList = cleanValue as? [Double] {
+        for item in valueList {
+          doubleHash(item, &hasher)
+        }
+      } else if let valueDict = cleanValue as? [AnyHashable: Any?] {
+        var result = 0
+        for (key, value) in valueDict {
+          var entryKeyHasher = Hasher()
+          deepHash(value: key, hasher: &entryKeyHasher)
+          var entryValueHasher = Hasher()
+          deepHash(value: value, hasher: &entryValueHasher)
+          result = result &+ ((entryKeyHasher.finalize() &* 31) ^ entryValueHasher.finalize())
+        }
+        hasher.combine(result)
+      } else if let hashableValue = cleanValue as? AnyHashable {
+        hasher.combine(hashableValue)
+      } else {
+        hasher.combine(String(describing: cleanValue))
+      }
+    } else {
+      hasher.combine(0)
+    }
+  }
+
 }
 
 private func nilOrValue<T>(_ value: Any?) -> T? {
@@ -75,10 +184,79 @@ private func nilOrValue<T>(_ value: Any?) -> T? {
 }
 
 
+/// One file for [FileExportHostApi.exportToFolder]: copied as [name], inside
+/// [subfolder] of the chosen folder when set (a grouped post).
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct FolderExportFile: Hashable, CustomStringConvertible {
+  var path: String
+  var name: String
+  var mimeType: String
+  var subfolder: String? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> FolderExportFile? {
+    let path = pigeonVar_list[0] as! String
+    let name = pigeonVar_list[1] as! String
+    let mimeType = pigeonVar_list[2] as! String
+    let subfolder: String? = nilOrValue(pigeonVar_list[3])
+
+    return FolderExportFile(
+      path: path,
+      name: name,
+      mimeType: mimeType,
+      subfolder: subfolder
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      path,
+      name,
+      mimeType,
+      subfolder,
+    ]
+  }
+  static func == (lhs: FolderExportFile, rhs: FolderExportFile) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return FileExportApiPigeonInternal.deepEquals(lhs.path, rhs.path) && FileExportApiPigeonInternal.deepEquals(lhs.name, rhs.name) && FileExportApiPigeonInternal.deepEquals(lhs.mimeType, rhs.mimeType) && FileExportApiPigeonInternal.deepEquals(lhs.subfolder, rhs.subfolder)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("FolderExportFile")
+    FileExportApiPigeonInternal.deepHash(value: path, hasher: &hasher)
+    FileExportApiPigeonInternal.deepHash(value: name, hasher: &hasher)
+    FileExportApiPigeonInternal.deepHash(value: mimeType, hasher: &hasher)
+    FileExportApiPigeonInternal.deepHash(value: subfolder, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "FolderExportFile(path: \(String(describing: path)), name: \(String(describing: name)), mimeType: \(String(describing: mimeType)), subfolder: \(String(describing: subfolder)))"
+  }
+}
+
 private class FileExportApiPigeonCodecReader: FlutterStandardReader {
+  override func readValue(ofType type: UInt8) -> Any? {
+    switch type {
+    case 129:
+      return FolderExportFile.fromList(self.readValue() as! [Any?])
+    default:
+      return super.readValue(ofType: type)
+    }
+  }
 }
 
 private class FileExportApiPigeonCodecWriter: FlutterStandardWriter {
+  override func writeValue(_ value: Any) {
+    if let value = value as? FolderExportFile {
+      super.writeByte(129)
+      super.writeValue(value.toList())
+    } else {
+      super.writeValue(value)
+    }
+  }
 }
 
 private class FileExportApiPigeonCodecReaderWriter: FlutterStandardReaderWriter {
@@ -104,6 +282,10 @@ protocol FileExportHostApi {
   /// Asks where to save [path] as [suggestedName] and copies it there.
   /// Returns true when saved, false when the user cancelled; throws on failure.
   func exportFile(path: String, suggestedName: String, mimeType: String) async throws -> Bool
+  /// Save to folder: asks for a folder once and copies every file into it
+  /// (taken names get a number). Returns true when saved, false when the
+  /// user cancelled; throws on failure.
+  func exportToFolder(files: [FolderExportFile]) async throws -> Bool
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -132,6 +314,26 @@ class FileExportHostApiSetup {
       }
     } else {
       exportFileChannel.setMessageHandler(nil)
+    }
+    /// Save to folder: asks for a folder once and copies every file into it
+    /// (taken names get a number). Returns true when saved, false when the
+    /// user cancelled; throws on failure.
+    let exportToFolderChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.media_tool.FileExportHostApi.exportToFolder\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    if let api = api {
+      exportToFolderChannel.setMessageHandler { message, reply in
+        let args = message as! [Any?]
+        let filesArg = args[0] as! [FolderExportFile]
+        Task { @MainActor in
+          do {
+            let result = try await api.exportToFolder(files: filesArg)
+            reply(wrapResult(result))
+          } catch {
+            reply(wrapError(error))
+          }
+        }
+      }
+    } else {
+      exportToFolderChannel.setMessageHandler(nil)
     }
   }
 }

@@ -8,9 +8,10 @@ import 'package:media_tool/ui/features/library/models/library_entry.dart';
 import 'package:media_tool/ui/features/library/providers/library_actions/library_actions_notifier.dart';
 import 'package:media_tool/ui/features/library/widgets/item_action_sheet.dart';
 
-/// Save all to Photos, Share all and Delete all for the post's items.
-/// Save to Files picks one destination per file, so it's per item.
-class const PostActions({super.key, required final List<LibraryEntry> members}) extends ConsumerWidget {
+/// Save all to Photos / to folder, Share all and Delete all for the post's
+/// items, and Select to act on some of them.
+class const PostActions({super.key, required final List<LibraryEntry> members, required final VoidCallback onSelect})
+    extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final actions = ref.read(libraryActionsProvider.notifier);
@@ -30,6 +31,11 @@ class const PostActions({super.key, required final List<LibraryEntry> members}) 
             onPressed: busy ? null : () => actions.saveToPhotos(photoIds),
           ),
         TonalButton(
+          label: LibraryMessages.saveAllToFolder,
+          icon: Symbols.drive_folder_upload_rounded,
+          onPressed: busy ? null : () => actions.saveToFolder(ids),
+        ),
+        TonalButton(
           label: LibraryMessages.shareAll,
           icon: Symbols.ios_share_rounded,
           onPressed: () => actions.share(ids),
@@ -40,6 +46,7 @@ class const PostActions({super.key, required final List<LibraryEntry> members}) 
           destructive: true,
           onPressed: busy ? null : () => confirmAndDelete(context, ref, ids),
         ),
+        TonalButton(label: LibraryMessages.select, icon: Symbols.check_circle_rounded, onPressed: onSelect),
       ],
     );
   }

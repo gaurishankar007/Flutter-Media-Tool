@@ -6,7 +6,8 @@ import 'package:media_tool/ui/core/ui/base/states/shimmer_box.dart';
 
 /// Placeholder shaped like the preview while the engine starts or the link
 /// is looked up.
-class const PreviewLoading({super.key, required final bool waitingForEngine}) extends StatelessWidget {
+class const PreviewLoading({super.key, required final bool waitingForEngine, final bool isList = false})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -33,13 +34,14 @@ class const PreviewLoading({super.key, required final bool waitingForEngine}) ex
               child: Column(
                 crossAxisAlignment: .start,
                 children: [
-                  Text(
-                    waitingForEngine ? DownloadMessages.preparingEngine : DownloadMessages.loadingPreview,
-                    style: context.text.bodyStrong,
-                  ),
-                  if (waitingForEngine)
+                  Text(switch ((waitingForEngine, isList)) {
+                    (true, _) => DownloadMessages.preparingEngine,
+                    (false, true) => DownloadMessages.loadingList,
+                    (false, false) => DownloadMessages.loadingPreview,
+                  }, style: context.text.bodyStrong),
+                  if (waitingForEngine || isList)
                     Text(
-                      DownloadMessages.preparingEngineBody,
+                      waitingForEngine ? DownloadMessages.preparingEngineBody : DownloadMessages.loadingListBody,
                       style: context.text.label.copyWith(color: colors.textSecondary),
                     ),
                 ],

@@ -55,12 +55,29 @@ class DownloadQueueNotifier extends BaseNotifier<DownloadQueueState> {
     return const DownloadQueueState(status: .loading);
   }
 
-  void enqueue(DownloadRequest request) => runFlow('download.enqueue', () {
-    final job = DownloadJob(id: const Uuid().v4(), request: request, createdAt: DateTime.now());
-    state = state.copyWith(jobs: [job, ...state.jobs], message: const SuccessMessage(DownloadMessages.added));
+  /// Adds [requests] (one, or a playlist / channel's chosen videos); they
+  /// start in the given order.
+  void enqueue(List<DownloadRequest> requests) => runFlow('download.enqueue', () {
+    if (requests.isEmpty) {
+      return;
+    }
+    final now = DateTime.now();
+    // Distinct times keep the order after a restart (jobs load newest first).
+    final jobs = [
+      for (final (index, request) in requests.indexed)
+        DownloadJob(
+          id: const Uuid().v4(),
+          request: request,
+          createdAt: now.add(Duration(microseconds: index)),
+        ),
+    ];
+    state = state.copyWith(
+      jobs: [...jobs.reversed, ...state.jobs],
+      message: SuccessMessage(jobs.length == 1 ? DownloadMessages.added : DownloadMessages.addedMany(jobs.length)),
+    );
     // Android 13+: the progress notification needs it; downloads run either way.
     _background.requestNotificationPermission();
-    _persist(job);
+    jobs.forEach(_persist);
     _schedule();
   });
 

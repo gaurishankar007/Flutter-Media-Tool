@@ -79,6 +79,29 @@ abstract final class UrlUtils {
     };
   }
 
+  // First path segments of a YouTube channel page.
+  static const _channelPrefixes = {'channel', 'c', 'user'};
+
+  /// A YouTube playlist (`/playlist?list=…`) or channel (`/@name`, a tab such
+  /// as `/@name/shorts`, `/channel/…`). A video opened from a playlist
+  /// (`/watch?v=…&list=…`) stays a single video.
+  static bool looksLikeList(Uri url) {
+    if (detectSite(url) != .youtube) {
+      return false;
+    }
+    final segments = url.pathSegments.where((segment) => segment.isNotEmpty).toList();
+    if (segments.isEmpty) {
+      return false;
+    }
+    final first = segments.first;
+    if (first == 'playlist') {
+      return url.queryParameters.containsKey('list');
+    }
+    final isChannel = first.startsWith('@') || (_channelPrefixes.contains(first) && segments.length > 1);
+    // Channel posts (`/@name/post/…`, `/@name/community`) aren't videos.
+    return isChannel && !segments.contains('post') && !segments.contains('community');
+  }
+
   /// The supported site [url] belongs to, or `null`.
   static Site? detectSite(Uri url) {
     final host = url.host.toLowerCase();

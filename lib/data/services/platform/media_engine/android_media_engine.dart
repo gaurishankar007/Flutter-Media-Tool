@@ -7,7 +7,6 @@ import 'package:media_tool/core/clients/platform/media_engine_api.g.dart';
 import 'package:media_tool/core/data/states/data_state.dart';
 import 'package:media_tool/core/errors/error_handler.dart';
 import 'package:media_tool/core/types/types.dart';
-import 'package:media_tool/data/models/responses/probe_response_dto.dart';
 import 'package:media_tool/data/services/platform/media_engine/engine_event.dart';
 import 'package:media_tool/data/services/platform/media_engine/media_engine.dart';
 import 'package:media_tool/domain/models/engine_info.dart';
@@ -32,10 +31,9 @@ final class AndroidMediaEngine({required final ErrorHandler _errorHandler}) impl
   });
 
   @override
-  FutureData<ProbeResponseDto> probe(List<String> args) => _errorHandler.execute(action: 'engine.probe', () async {
+  FutureData<JsonMap> probe(List<String> args) => _errorHandler.execute(action: 'engine.probe', () async {
     final output = await _api.probe(args);
-    final dto = ProbeResponseDto.fromJson(jsonDecode(output) as JsonMap);
-    return SuccessState(data: dto);
+    return SuccessState(data: jsonDecode(output) as JsonMap);
   });
 
   @override

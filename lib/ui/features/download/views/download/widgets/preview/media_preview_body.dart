@@ -11,6 +11,7 @@ import 'package:media_tool/ui/core/ui/base/form/segmented_picker.dart';
 import 'package:media_tool/ui/core/ui/base/states/error_state.dart';
 import 'package:media_tool/ui/features/download/providers/media_preview/media_preview_notifier.dart';
 import 'package:media_tool/ui/features/download/views/download/widgets/preview/audio_quality_chips.dart';
+import 'package:media_tool/ui/features/download/views/download/widgets/preview/list/list_preview_body.dart';
 import 'package:media_tool/ui/features/download/views/download/widgets/preview/photo_selection_grid.dart';
 import 'package:media_tool/ui/features/download/views/download/widgets/preview/preview_header.dart';
 import 'package:media_tool/ui/features/download/views/download/widgets/preview/preview_loading.dart';
@@ -29,7 +30,10 @@ class const MediaPreviewBody({super.key, required final VoidCallback onDownload}
       return ErrorState(message: state.errorText ?? CommonMessages.genericError, onRetry: notifier.retry);
     }
     if (info == null || state.previewStatus != .loaded) {
-      return PreviewLoading(waitingForEngine: state.previewStatus == .waitingForEngine);
+      return PreviewLoading(waitingForEngine: state.previewStatus == .waitingForEngine, isList: state.isListLink);
+    }
+    if (info.isList) {
+      return ListPreviewBody(onDownload: onDownload);
     }
 
     final size = state.estimatedBytes;

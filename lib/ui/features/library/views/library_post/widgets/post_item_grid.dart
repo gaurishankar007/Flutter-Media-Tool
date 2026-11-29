@@ -10,8 +10,14 @@ import 'package:media_tool/ui/features/library/models/library_entry.dart';
 import 'package:media_tool/ui/features/library/widgets/item_action_sheet.dart';
 
 /// The post's items. Tap opens the viewer paging through the post;
-/// long-press / right-click opens that item's actions.
-class const PostItemGrid({super.key, required final List<LibraryEntry> members}) extends ConsumerWidget {
+/// long-press / right-click opens that item's actions. While selecting
+/// ([selectedIds] set), both toggle the item.
+class const PostItemGrid({
+  super.key,
+  required final List<LibraryEntry> members,
+  final Set<String>? selectedIds,
+  final ValueChanged<String>? onToggle,
+}) extends ConsumerWidget {
   static const _minCardWidth = 150.0;
 
   @override
@@ -44,8 +50,13 @@ class const PostItemGrid({super.key, required final List<LibraryEntry> members})
               metadata: [FormatUtils.bytes(item.sizeBytes), item.format.toUpperCase()].join(' · '),
               saved: item.isSaved,
               heroTag: 'library-${entry.id}',
-              onTap: () => context.router.push(MediaViewerRoute(initialId: entry.id, ids: ids)),
-              onMore: () => showItemActionSheet(context, ref, entry),
+              selected: selectedIds?.contains(entry.id),
+              onTap: selectedIds != null
+                  ? () => onToggle?.call(entry.id)
+                  : () => context.router.push(MediaViewerRoute(initialId: entry.id, ids: ids)),
+              onMore: selectedIds != null
+                  ? () => onToggle?.call(entry.id)
+                  : () => showItemActionSheet(context, ref, entry),
             );
           },
         );

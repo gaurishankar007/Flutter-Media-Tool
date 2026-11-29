@@ -3,6 +3,7 @@ package com.gss.mediatool
 import android.content.Intent
 import com.gss.mediatool.background.BackgroundWork
 import com.gss.mediatool.background.BackgroundWorkHostApi
+import com.gss.mediatool.engine.ChildProcesses
 import com.gss.mediatool.engine.EngineEventsStreamHandler
 import com.gss.mediatool.engine.MediaEngine
 import com.gss.mediatool.engine.MediaEngineHostApi
@@ -36,8 +37,10 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
-        // Without the activity the Dart side is gone too; nothing can update the notification.
+        // The app is being closed: the Dart side goes with the activity, so every
+        // task stops too (nothing could save its result) and the notification goes.
         if (isFinishing) {
+            ChildProcesses.stopAll()
             backgroundWork?.stop()
         }
         super.onDestroy()

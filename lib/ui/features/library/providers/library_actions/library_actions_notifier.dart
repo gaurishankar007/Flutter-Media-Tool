@@ -11,7 +11,7 @@ import 'package:media_tool/ui/features/settings/providers/settings/settings_noti
 
 part 'library_actions_state.dart';
 
-/// Save to Photos / Files, Share and Delete for Library items, and the
+/// Save to Photos / Files / folder, Share and Delete for Library items, and the
 /// "remove from app?" prompt after a confirmed save. The View confirms
 /// deletes and shows the prompt (`pendingRemovePrompt`).
 /// See docs/features/library.md#save-and-the-remove-prompt.
@@ -47,6 +47,20 @@ class LibraryActionsNotifier extends BaseNotifier<LibraryActionsState> {
     }
     _setBusy([id], busy: false);
     _afterSave(result, [id], .files);
+  });
+
+  /// Asks for a folder once and copies [ids] into it (posts in subfolders).
+  Future<void> saveToFolder(List<String> ids) => runFlow('library.saveToFolder', () async {
+    if (ids.isEmpty) {
+      return;
+    }
+    _setBusy(ids, busy: true);
+    final result = await _library.saveToFolder(ids);
+    if (!ref.mounted) {
+      return;
+    }
+    _setBusy(ids, busy: false);
+    _afterSave(result, ids, .files, savedText: LibraryMessages.savedToFolder(ids.length));
   });
 
   /// Opens the share sheet. Never followed by the remove prompt.
@@ -87,13 +101,13 @@ class LibraryActionsNotifier extends BaseNotifier<LibraryActionsState> {
     await _turnOffPrompt(dontAskAgain);
   });
 
-  void _afterSave(DataState<SaveResult> result, List<String> ids, SaveDestination destination) {
+  void _afterSave(DataState<SaveResult> result, List<String> ids, SaveDestination destination, {String? savedText}) {
     switch (result) {
       case SuccessState(data: .saved):
         final askRemove = ref.read(settingsProvider).settings.askRemoveAfterSave;
         state = state.copyWith(
           message: SuccessMessage(
-            destination == .photos ? LibraryMessages.savedToPhotos : LibraryMessages.savedToFiles,
+            savedText ?? (destination == .photos ? LibraryMessages.savedToPhotos : LibraryMessages.savedToFiles),
           ),
           pendingRemovePrompt: askRemove ? PendingRemovePrompt(ids: ids, destination: destination) : null,
           clearPrompt: !askRemove,

@@ -58,11 +58,11 @@ class const DownloadScreen({super.key}) extends HookConsumerWidget {
     }
 
     void download() {
-      final request = preview.buildRequest();
-      if (request == null) {
+      final requests = preview.buildRequests();
+      if (requests.isEmpty) {
         return;
       }
-      ref.read(downloadQueueProvider.notifier).enqueue(request);
+      ref.read(downloadQueueProvider.notifier).enqueue(requests);
       preview.close();
       notifier.clear();
     }

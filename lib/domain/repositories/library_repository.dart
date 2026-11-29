@@ -43,4 +43,9 @@ abstract interface class LibraryRepository {
 
   /// Asks where to save the item's file, copies it there and marks it saved.
   FutureData<SaveResult> saveToFiles(String id);
+
+  /// Asks for a folder once and copies [ids] into it. When they span several
+  /// grouped posts (or posts and single items), each post's items go into a
+  /// subfolder named after the post.
+  FutureData<SaveResult> saveToFolder(List<String> ids);
 }

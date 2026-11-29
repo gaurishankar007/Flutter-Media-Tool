@@ -30,7 +30,11 @@ library;
 /// 14: Trim keeps or removes several clips: reworded ToolsMessages.trimVideoBody; added clip, preview,
 ///     trim mode and ToolsMessages.partHint strings. Removed LibraryMessages.postSaveToFilesHint and
 ///     ConvertMessages.change (a picked file now has a close button: CommonMessages.remove).
-const kMessagesVersion = 14;
+/// 15: added YouTube playlist / channel strings (DownloadMessages.loadingList, emptyList, list groups,
+///     downloadList, addedMany, …).
+/// 16: added Save to folder strings (LibraryMessages.saveToFolder, savedToFolder, saveAllToFolder) and
+///     DownloadMessages.estimatedSize (playlist / channel size estimate).
+const kMessagesVersion = 16;
 
 abstract final class CommonMessages {
   /// Fallback for any failure without a clearer message.
@@ -212,6 +216,68 @@ abstract final class DownloadMessages {
   static const downloads = 'Downloads';
   static const emptyTitle = 'No downloads yet';
   static const emptyBody = 'Paste a link above to get started. Finished downloads show up here, ready to share.';
+
+  /// Preview of a YouTube playlist or channel: loading, and a link with nothing to download.
+  static const loadingList = 'Reading the list of videos…';
+  static const loadingListBody = 'Big channels can take a few minutes.';
+  static const emptyList = 'No videos to download were found at this link.';
+
+  /// Playlist / channel header: {count} videos in the list.
+  static String videoCount(int count) => count == 1 ? '1 video' : '$count videos';
+
+  /// Playlist / channel: {selected} of {total} videos chosen, and their total length.
+  static String listSelected(int selected, int total) => '$selected of $total selected';
+
+  /// Playlist / channel: estimated size of the chosen videos, e.g. "about 4.2 GB".
+  /// [partial]: some lengths are unknown (Shorts), so "about 4.2 GB+".
+  static String estimatedSize(String size, {required bool partial}) => partial ? 'about $size+' : 'about $size';
+
+  /// A total length, e.g. "3 h 20 min", "45 min", "under a minute".
+  static String totalLength(int seconds) {
+    final hours = seconds ~/ 3600;
+    final minutes = (seconds % 3600) ~/ 60;
+    return switch ((hours, minutes)) {
+      (0, 0) => 'under a minute',
+      (0, _) => '$minutes min',
+      (_, 0) => '$hours h',
+      _ => '$hours h $minutes min',
+    };
+  }
+
+  /// Playlist / channel groups. Videos are split by length.
+  static const listVideos = 'Videos';
+  static const under1Minute = 'Under 1 min';
+  static const upTo5Minutes = '1–5 min';
+  static const upTo30Minutes = '5–30 min';
+  static const upTo1Hour = '30–60 min';
+  static const upTo3Hours = '1–3 hours';
+  static const upTo4Hours = '3–4 hours';
+  static const over4Hours = 'Over 4 hours';
+  static const unknownLength = 'Length unknown';
+  static const shorts = 'Shorts';
+  static const liveStreams = 'Past live streams';
+
+  /// A group's expand button (semantic label).
+  static const showVideos = 'Show videos';
+  static const hideVideos = 'Hide videos';
+
+  /// Under an expanded group's first rows. {count} more rows to show.
+  static String showMore(int count) => 'Show $count more';
+
+  /// Playlist / channel quality: a cap, since each video has its own qualities.
+  static const listQualityHint = 'Videos without this quality download at their best below it.';
+  static const listReencodeHint =
+      'Videos without an iPhone-ready format at this quality are converted after downloading, which takes a while on a phone.';
+
+  /// Download button of a playlist / channel. {count} chosen videos.
+  static String downloadList(int count, {required bool audio}) => switch (count) {
+    0 => 'Choose at least one',
+    1 => audio ? 'Download 1 as MP3' : 'Download 1 video',
+    _ => audio ? 'Download $count as MP3' : 'Download $count videos',
+  };
+
+  /// Toast after a playlist / channel download is added. {count} downloads.
+  static String addedMany(int count) => 'Added $count downloads';
 }
 
 abstract final class EngineMessages {
@@ -296,6 +362,7 @@ abstract final class LibraryMessages {
   /// Item actions (action sheet and viewer).
   static const saveToPhotos = 'Save to Photos';
   static const saveToFiles = 'Save to Files';
+  static const saveToFolder = 'Save to folder';
   static const info = 'Info';
   static const play = 'Play';
   static const pause = 'Pause';
@@ -305,6 +372,9 @@ abstract final class LibraryMessages {
   /// Toasts after an action.
   static const savedToPhotos = 'Saved to Photos';
   static const savedToFiles = 'Saved to Files';
+
+  /// {count} files copied into the chosen folder.
+  static String savedToFolder(int count) => count == 1 ? 'Saved to the folder' : 'Saved $count files to the folder';
   static const deleted = 'Deleted from the app';
   static const audioNotForPhotos = "Audio can't go to Photos. Use Save to Files instead.";
 
@@ -335,6 +405,7 @@ abstract final class LibraryMessages {
   /// Post page (a grouped post or a tool's several outputs). {count} items.
   static const postItems = 'Items';
   static const saveAllToPhotos = 'Save all to Photos';
+  static const saveAllToFolder = 'Save all to folder';
   static const shareAll = 'Share all';
   static const deleteAll = 'Delete all';
 }

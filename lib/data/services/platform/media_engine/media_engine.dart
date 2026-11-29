@@ -1,5 +1,4 @@
 import 'package:media_tool/core/types/types.dart';
-import 'package:media_tool/data/models/responses/probe_response_dto.dart';
 import 'package:media_tool/data/services/platform/media_engine/engine_event.dart';
 import 'package:media_tool/domain/models/engine_info.dart';
 
@@ -10,8 +9,9 @@ abstract interface class MediaEngine {
   /// Unpacks / prepares yt-dlp, Python and ffmpeg.
   FutureData<EngineInfo> init();
 
-  /// Runs `yt-dlp -J` ([args] from `YtDlpArgsBuilder.probe`).
-  FutureData<ProbeResponseDto> probe(List<String> args);
+  /// Runs `yt-dlp -J` ([args] from `YtDlpArgsBuilder.probe` or `probeList`)
+  /// and returns the decoded JSON.
+  FutureData<JsonMap> probe(List<String> args);
 
   /// Runs yt-dlp for [jobId]. The stream ends after its last event.
   Stream<EngineEvent> download(String jobId, List<String> args);

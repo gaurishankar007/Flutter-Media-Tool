@@ -8,6 +8,9 @@ import 'package:media_tool/core/services/app_directories.dart';
 import 'package:media_tool/core/services/file_service.dart';
 import 'package:media_tool/core/types/types.dart';
 import 'package:media_tool/data/models/mappers/media_info_mapper.dart';
+import 'package:media_tool/data/models/mappers/media_list_mapper.dart';
+import 'package:media_tool/data/models/responses/media_list_dto.dart';
+import 'package:media_tool/data/models/responses/probe_response_dto.dart';
 import 'package:media_tool/data/services/local/cookies_local_service.dart';
 import 'package:media_tool/data/services/platform/media_engine/builders/ffmpeg_command_builder.dart';
 import 'package:media_tool/data/services/platform/media_engine/builders/yt_dlp_args_builder.dart';
@@ -15,6 +18,7 @@ import 'package:media_tool/data/services/platform/media_engine/engine_event.dart
 import 'package:media_tool/data/services/platform/media_engine/ffmpeg_slot.dart';
 import 'package:media_tool/data/services/platform/media_engine/media_engine.dart';
 import 'package:media_tool/data/services/platform/media_engine/parsers/download_progress_parser.dart';
+import 'package:media_tool/data/services/platform/media_engine/parsers/ffmpeg_info_parser.dart';
 import 'package:media_tool/data/services/remote/engine_release_service.dart';
 import 'package:media_tool/domain/models/cookie_browser.dart';
 import 'package:media_tool/domain/models/download_event.dart';
@@ -38,6 +42,9 @@ final class MediaRepositoryImpl({
   required final EngineReleaseService _releases,
   required final FfmpegSlot _slot,
 }) implements MediaRepository {
+  /// Video codecs the iPhone Photos app plays.
+  static const _iphoneCodecs = {'h264', 'hevc'};
+
   EngineInfo? _info;
 
   @override
@@ -57,11 +64,45 @@ final class MediaRepositoryImpl({
     );
     return switch (result) {
       SuccessState(:final data?) => SuccessState(
-        data: MediaInfoMapper.fromDto(data, url: url, site: site),
+        data: MediaInfoMapper.fromDto(ProbeResponseDto.fromJson(data), url: url, site: site),
       ),
       final FailureState<Object?> failure => failure.retype(),
       _ => const FailureState(),
     };
+  }
+
+  @override
+  FutureData<MediaInfo> probeList(String url, Site site) async {
+    final cookies = _cookiesFor(site);
+    final result = await _engine.probe(
+      YtDlpArgsBuilder.probeList(url, cookiesPath: cookies.path, browser: cookies.browser),
+    );
+    return switch (result) {
+      SuccessState(:final data?) => switch (MediaListMapper.fromDto(
+        MediaListDto.fromJson(data),
+        url: url,
+        site: site,
+      )) {
+        final info when info.isList => SuccessState(data: info),
+        _ => const FailureState(message: DownloadMessages.emptyList),
+      },
+      final FailureState<Object?> failure => failure.retype(),
+      _ => const FailureState(),
+    };
+  }
+
+  @override
+  Future<bool> needsIphoneReencode(DownloadJob job, String mediaPath) async {
+    var output = '';
+    // With no output file ffmpeg prints the input summary and "fails".
+    await for (final event in _engine.ffmpeg('codec-${job.id}', FfmpegCommandBuilder.probe(mediaPath))) {
+      if (event case EngineFailed(output: final text) || EngineLine(:final text)) {
+        output += '$text\n';
+      }
+    }
+    final codec = FfmpegInfoParser.parse(output)?.videoCodec;
+    // Unreadable: keep the file as it is rather than fail the download.
+    return codec != null && !_iphoneCodecs.contains(codec);
   }
 
   @override

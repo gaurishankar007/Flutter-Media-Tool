@@ -21,6 +21,16 @@ abstract final class YtDlpArgsBuilder {
     url,
   ];
 
+  /// A YouTube playlist or channel: titles, lengths and links of every video
+  /// without reading each one (fast even for thousands of videos).
+  static List<String> probeList(String url, {String? cookiesPath, CookieBrowser browser = .none}) => [
+    '-J',
+    '--flat-playlist',
+    '--no-warnings',
+    ..._cookies(cookiesPath, browser),
+    url,
+  ];
+
   static List<String> download(
     DownloadRequest request, {
     required String workDir,

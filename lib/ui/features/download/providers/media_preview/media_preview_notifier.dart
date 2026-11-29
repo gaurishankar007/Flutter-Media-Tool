@@ -3,10 +3,13 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:media_tool/core/data/states/data_state.dart';
 import 'package:media_tool/domain/models/audio_quality.dart';
 import 'package:media_tool/domain/models/download_request.dart';
+import 'package:media_tool/domain/models/list_category.dart';
+import 'package:media_tool/domain/models/list_entry.dart';
 import 'package:media_tool/domain/models/media_info.dart';
 import 'package:media_tool/domain/models/media_kind.dart';
 import 'package:media_tool/domain/models/site.dart';
 import 'package:media_tool/domain/models/video_option.dart';
+import 'package:media_tool/domain/models/video_quality.dart';
 import 'package:media_tool/domain/use_cases/resolve_link_use_case.dart';
 import 'package:media_tool/ui/core/providers/base/base_notifier.dart';
 import 'package:media_tool/ui/features/download/providers/engine_status/engine_status_notifier.dart';
@@ -51,8 +54,10 @@ class MediaPreviewNotifier extends BaseNotifier<MediaPreviewState> {
     state = MediaPreviewState(
       previewStatus: .waitingForEngine,
       url: url,
+      isListLink: _resolveLink.isList(url),
       audioQuality: settings.defaultAudioQuality,
       iphoneCompatible: settings.iphoneCompatible,
+      listQuality: settings.defaultVideoQuality,
     );
     _probeWhenReady(ref.read(engineStatusProvider));
   }
@@ -101,12 +106,51 @@ class MediaPreviewNotifier extends BaseNotifier<MediaPreviewState> {
   /// TikTok slideshows: one MP4 with the music instead of separate photos.
   void setSlideshowVideo(bool value) => state = state.copyWith(slideshowVideo: value);
 
-  /// The request for the current choices, or `null` before the probe finished.
-  DownloadRequest? buildRequest() {
+  /// Playlist / channel: tap a video to include or leave it out.
+  void toggleEntry(int index) {
+    final selected = {...state.selectedEntries};
+    if (!selected.remove(index)) {
+      selected.add(index);
+    }
+    state = state.copyWith(selectedEntries: selected);
+  }
+
+  /// Playlist / channel: chooses every video of [category], or none when
+  /// they're all chosen already.
+  void toggleCategory(ListCategory category) {
+    final indexes = state.listGroups.where((group) => group.category == category).firstOrNull?.indexes ?? const [];
+    final selected = {...state.selectedEntries};
+    if (indexes.every(selected.contains)) {
+      selected.removeAll(indexes);
+    } else {
+      selected.addAll(indexes);
+    }
+    state = state.copyWith(selectedEntries: selected);
+  }
+
+  /// Playlist / channel: "Select all", or "Select none" when everything is chosen.
+  void toggleAllEntries() {
+    final count = state.info?.entries.length ?? 0;
+    final all = state.selectedEntries.length == count;
+    state = state.copyWith(selectedEntries: all ? const {} : {for (var index = 0; index < count; index++) index});
+  }
+
+  void selectListQuality(VideoQuality quality) => state = state.copyWith(listQuality: quality);
+
+  /// The downloads for the current choices: one, or one per chosen video of a
+  /// playlist / channel. Empty before the probe finished or with nothing chosen.
+  List<DownloadRequest> buildRequests() {
     final info = state.info;
     if (info == null) {
-      return null;
+      return const [];
     }
+    if (info.isList) {
+      return _listRequests(info);
+    }
+    return [?_singleRequest(info)];
+  }
+
+  DownloadRequest? _singleRequest(MediaInfo info) {
     if (state.kind == .photo) {
       return _postRequest(info);
     }
@@ -153,6 +197,49 @@ class MediaPreviewNotifier extends BaseNotifier<MediaPreviewState> {
     );
   }
 
+  /// Each chosen playlist / channel video as its own download, in list order.
+  List<DownloadRequest> _listRequests(MediaInfo info) {
+    final cap = state.listQuality.resolution;
+    final video = state.kind == .video;
+    return [
+      for (final (index, entry) in info.entries.indexed)
+        if (state.selectedEntries.contains(index))
+          DownloadRequest(
+            url: entry.url,
+            site: info.site,
+            title: entry.title,
+            kind: video ? .video : .audio,
+            uploader: info.uploader,
+            thumbnailUrl: entry.thumbnailUrl,
+            durationSeconds: entry.durationSeconds,
+            height: _heightCap(entry, cap),
+            resolution: video ? cap : null,
+            audioQuality: state.audioQuality,
+            iphoneCompatible: state.iphoneCompatible,
+            checkCodec: video && state.iphoneCompatible,
+          ),
+    ];
+  }
+
+  /// yt-dlp caps the height; Shorts are vertical, so "1080p" means 1080 wide.
+  static int? _heightCap(ListEntry entry, int? resolution) => switch (resolution) {
+    null => null,
+    final cap when entry.category == .shorts => cap * 16 ~/ 9,
+    final cap => cap,
+  };
+
+  /// Groups in display order: videos by length (shortest first), Shorts, Live.
+  static List<ListGroup> _groupsOf(List<ListEntry> entries) {
+    final byCategory = <ListCategory, List<int>>{};
+    for (final (index, entry) in entries.indexed) {
+      (byCategory[entry.category] ??= []).add(index);
+    }
+    return [
+      for (final category in ListCategory.values)
+        if (byCategory[category] case final indexes?) (category: category, indexes: indexes),
+    ];
+  }
+
   void _probeWhenReady(EngineStatusState engine) {
     final link = _link;
     switch (engine.engineStatus) {
@@ -184,13 +271,16 @@ class MediaPreviewNotifier extends BaseNotifier<MediaPreviewState> {
         state = state.copyWith(
           previewStatus: .loaded,
           info: data,
-          kind: data.hasVideo
+          kind: data.hasVideo || data.isList
               ? .video
               : data.hasPostMedia
               ? .photo
               : .audio,
           optionIndex: _defaultOptionIndex(data.videoOptions),
           selectedImages: {for (var index = 0; index < data.postMedia.length; index++) index},
+          listGroups: _groupsOf(data.entries),
+          // A channel can have thousands of videos: nothing is chosen at first.
+          selectedEntries: const {},
         );
       default:
         state = state.copyWith(previewStatus: .failed, errorText: trackFailure(result).text);

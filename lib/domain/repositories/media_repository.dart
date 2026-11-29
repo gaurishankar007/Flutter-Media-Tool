@@ -12,6 +12,13 @@ abstract interface class MediaRepository {
 
   FutureData<MediaInfo> probe(String url, Site site);
 
+  /// A YouTube playlist or channel: every video, without its formats.
+  FutureData<MediaInfo> probeList(String url, Site site);
+
+  /// Whether the downloaded file's video codec isn't one the iPhone plays
+  /// (used for list downloads, whose formats weren't probed first).
+  Future<bool> needsIphoneReencode(DownloadJob job, String mediaPath);
+
   /// Downloads [job] into its work folder.
   Stream<DownloadEvent> download(DownloadJob job);
 

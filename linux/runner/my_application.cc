@@ -4,6 +4,90 @@
 
 #include "flutter/generated_plugin_registrant.h"
 
+#include <dirent.h>
+#include <signal.h>
+#include <unistd.h>
+
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <map>
+#include <set>
+#include <vector>
+
+namespace {
+
+// Every process's parent, read from /proc/<pid>/stat.
+std::multimap<pid_t, pid_t> ChildrenByParent() {
+  std::multimap<pid_t, pid_t> children;
+  DIR* proc = opendir("/proc");
+  if (proc == nullptr) {
+    return children;
+  }
+  while (dirent* entry = readdir(proc)) {
+    char* end = nullptr;
+    const long pid = strtol(entry->d_name, &end, 10);
+    if (*end != '\0' || pid <= 0) {
+      continue;
+    }
+    char path[64];
+    snprintf(path, sizeof(path), "/proc/%ld/stat", pid);
+    FILE* file = fopen(path, "r");
+    if (file == nullptr) {
+      continue;
+    }
+    char line[1024];
+    const bool got_line = fgets(line, sizeof(line), file) != nullptr;
+    fclose(file);
+    // "pid (name) state ppid ...": the name can hold spaces, so start after the last ')'.
+    const char* after_name = got_line ? strrchr(line, ')') : nullptr;
+    char state = 0;
+    int parent = 0;
+    if (after_name != nullptr && sscanf(after_name + 1, " %c %d", &state, &parent) == 2) {
+      children.emplace(parent, static_cast<pid_t>(pid));
+    }
+  }
+  closedir(proc);
+  return children;
+}
+
+std::set<pid_t> Descendants(pid_t root) {
+  const auto children = ChildrenByParent();
+  std::set<pid_t> result;
+  std::vector<pid_t> queue = {root};
+  while (!queue.empty()) {
+    const pid_t pid = queue.back();
+    queue.pop_back();
+    const auto range = children.equal_range(pid);
+    for (auto it = range.first; it != range.second; ++it) {
+      if (result.insert(it->second).second) {
+        queue.push_back(it->second);
+      }
+    }
+  }
+  return result;
+}
+
+// yt-dlp and ffmpeg run as child processes (and start their own), which Linux
+// doesn't stop when the app quits. Quitting the app stops all of them.
+void StopChildProcesses() {
+  // Freeze the tree first so nothing starts a new child (yt-dlp → ffmpeg)
+  // between finding it and killing it; then kill everything found.
+  std::set<pid_t> found;
+  for (int pass = 0; pass < 2; pass++) {
+    for (const pid_t pid : Descendants(getpid())) {
+      if (found.insert(pid).second) {
+        kill(pid, SIGSTOP);
+      }
+    }
+  }
+  for (const pid_t pid : found) {
+    kill(pid, SIGKILL);
+  }
+}
+
+}  // namespace
+
 struct _MyApplication {
   GtkApplication parent_instance;
   char** dart_entrypoint_arguments;
@@ -107,6 +191,7 @@ static void my_application_shutdown(GApplication* application) {
   // MyApplication* self = MY_APPLICATION(object);
 
   // Perform any actions required at application shutdown.
+  StopChildProcesses();
 
   G_APPLICATION_CLASS(my_application_parent_class)->shutdown(application);
 }

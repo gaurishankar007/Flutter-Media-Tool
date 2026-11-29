@@ -27,6 +27,12 @@ final class ResolveLinkUseCase({required final MediaRepository _media, required 
     return true;
   }
 
+  /// A YouTube playlist or channel: the preview lists its videos to choose from.
+  bool isList(String link) {
+    final url = UrlUtils.extractUrl(link);
+    return url != null && UrlUtils.looksLikeList(UrlUtils.normalise(url));
+  }
+
   /// [useEngine] false skips the probe (engine failed or missing) and asks
   /// the photo extractor only.
   FutureData<MediaInfo> run(String link, {bool useEngine = true}) async {
@@ -48,6 +54,9 @@ final class ResolveLinkUseCase({required final MediaRepository _media, required 
 
     if (site == .threads || UrlUtils.looksLikePhotoPost(url) || !useEngine) {
       return await _posts.extract(url, site);
+    }
+    if (UrlUtils.looksLikeList(url)) {
+      return await _media.probeList('$url', site);
     }
 
     final probe = await _media.probe('$url', site);

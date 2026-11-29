@@ -25,6 +25,10 @@ final class const DownloadRequest({
 
   /// Whether iPhone-compatible output needs an ffmpeg re-encode after download.
   final bool needsReencode = false,
+
+  /// Playlist / channel videos aren't probed first, so whether they need the
+  /// iPhone re-encode is decided from the downloaded file's codec.
+  final bool checkCodec = false,
   final int? expectedBytes,
 
   /// Photo posts: the chosen items, downloaded directly instead of by the
@@ -52,6 +56,7 @@ final class const DownloadRequest({
     audioQuality: AudioQuality.values.asNameMap()[json['audioQuality']] ?? .kbps320,
     iphoneCompatible: json['iphoneCompatible'] != false,
     needsReencode: json['needsReencode'] == true,
+    checkCodec: json['checkCodec'] == true,
     expectedBytes: json['expectedBytes'] as int?,
     media: [for (final item in json['media'] as List<dynamic>? ?? const []) PostMedia.fromJson(item as JsonMap)],
     postId: json['postId'] as String?,
@@ -76,6 +81,7 @@ final class const DownloadRequest({
     'audioQuality': audioQuality.name,
     'iphoneCompatible': iphoneCompatible,
     'needsReencode': needsReencode,
+    'checkCodec': checkCodec,
     'expectedBytes': expectedBytes,
     'media': [for (final item in media) item.toJson()],
     'postId': postId,
@@ -98,6 +104,7 @@ final class const DownloadRequest({
     audioQuality,
     iphoneCompatible,
     needsReencode,
+    checkCodec,
     expectedBytes,
     media,
     postId,

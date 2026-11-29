@@ -12,6 +12,9 @@ class MainFlutterWindow: NSWindow {
     self.setFrame(windowFrame, display: true)
 
     RegisterGeneratedPlugins(registry: flutterViewController)
+    NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: nil) { _ in
+      ChildProcesses.stopAll()
+    }
     SystemMonitorHostApiSetup.setUp(binaryMessenger: flutterViewController.engine.binaryMessenger, api: SystemMonitor())
 
     super.awakeFromNib()

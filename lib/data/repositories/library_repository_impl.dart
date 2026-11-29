@@ -247,4 +247,79 @@ final class LibraryRepositoryImpl({
     }
     return const SuccessState(data: SaveResult.saved);
   });
+
+  @override
+  FutureData<SaveResult> saveToFolder(List<String> ids) =>
+      _errorHandler.execute(action: 'library.saveToFolder', () async {
+        final result = await _localService.getByIds(ids);
+        if (result case final FailureState<List<LibraryItem>> failure) {
+          return failure.retype();
+        }
+        final items = _inPostOrder(result.data ?? const []);
+        if (items.isEmpty) {
+          return const SuccessState(data: SaveResult.cancelled);
+        }
+        final subfolders = _subfolders(items);
+        final saved = await _fileExport.exportToFolder([
+          for (final item in items)
+            (
+              path: _directories.resolve(item.relativePath),
+              name: p.basename(item.relativePath),
+              mimeType: MimeUtils.forPath(item.relativePath),
+              subfolder: subfolders[item.groupId],
+            ),
+        ]);
+        if (!saved) {
+          return const SuccessState(data: SaveResult.cancelled);
+        }
+        for (final item in items) {
+          final marked = await _localService.markSaved(item.id, .files);
+          if (marked case final FailureState<void> failure) {
+            return failure.retype();
+          }
+        }
+        return const SuccessState(data: SaveResult.saved);
+      });
+
+  /// Keeps each post's items together, in their order in the post.
+  static List<LibraryItem> _inPostOrder(List<LibraryItem> items) {
+    final byPost = <String, List<LibraryItem>>{};
+    for (final item in items) {
+      byPost.putIfAbsent(item.groupId ?? item.id, () => []).add(item);
+    }
+    return [
+      for (final post in byPost.values) ...post..sort((a, b) => (a.groupIndex ?? 0).compareTo(b.groupIndex ?? 0)),
+    ];
+  }
+
+  /// A folder name per grouped post with more than one item here, unless
+  /// they're all one post (the chosen folder is then its folder).
+  static Map<String?, String> _subfolders(List<LibraryItem> items) {
+    final groups = <String, LibraryItem>{};
+    final counts = <String, int>{};
+    for (final item in items) {
+      if (item.groupId case final groupId?) {
+        groups.putIfAbsent(groupId, () => item);
+        counts.update(groupId, (count) => count + 1, ifAbsent: () => 1);
+      }
+    }
+    final onePost = groups.length == 1 && counts.values.single == items.length;
+    if (onePost) {
+      return const {};
+    }
+    final names = <String?, String>{};
+    final taken = <String>{};
+    for (final MapEntry(key: groupId, value: first) in groups.entries) {
+      if (counts[groupId]! < 2) {
+        continue;
+      }
+      final base = p.withoutExtension(FilenameUtils.fromTitle(first.title, extension: 'x', fallback: 'Post'));
+      var name = base;
+      for (var number = 2; !taken.add(name.toLowerCase()); number++) {
+        name = '$base ($number)';
+      }
+      names[groupId] = name;
+    }
+    return names;
+  }
 }

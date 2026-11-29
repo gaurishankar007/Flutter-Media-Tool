@@ -9,7 +9,6 @@ import 'package:media_tool/core/errors/engine_errors.dart';
 import 'package:media_tool/core/errors/error_handler.dart';
 import 'package:media_tool/core/messages/app_messages.dart';
 import 'package:media_tool/core/types/types.dart';
-import 'package:media_tool/data/models/responses/probe_response_dto.dart';
 import 'package:media_tool/data/services/platform/media_engine/desktop_engine_binaries.dart';
 import 'package:media_tool/data/services/platform/media_engine/engine_event.dart';
 import 'package:media_tool/data/services/platform/media_engine/media_engine.dart';
@@ -56,7 +55,7 @@ final class DesktopMediaEngine({
   });
 
   @override
-  FutureData<ProbeResponseDto> probe(List<String> args) => _errorHandler.execute(action: 'engine.probe', () async {
+  FutureData<JsonMap> probe(List<String> args) => _errorHandler.execute(action: 'engine.probe', () async {
     final result = await Process.run(
       await _ytDlp(),
       [..._ytDlpPrefix, ...args],
@@ -67,8 +66,7 @@ final class DesktopMediaEngine({
     if (result.exitCode != 0) {
       throw EngineException(result.stderr as String);
     }
-    final dto = ProbeResponseDto.fromJson(jsonDecode(result.stdout as String) as JsonMap);
-    return SuccessState(data: dto);
+    return SuccessState(data: jsonDecode(result.stdout as String) as JsonMap);
   });
 
   @override

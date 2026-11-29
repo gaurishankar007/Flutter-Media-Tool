@@ -60,7 +60,7 @@ final class DownloadMediaUseCase({
     }
 
     final request = job.request;
-    if (request.kind == MediaKind.video && request.iphoneCompatible && request.needsReencode) {
+    if (request.kind == MediaKind.video && request.iphoneCompatible && await _needsReencode(job, mediaPath)) {
       yield const JobProgress(stage: .processing, step: .convertingForIphone);
       String? converted;
       await for (final event in _media.convertForIphone(job, mediaPath)) {
@@ -92,6 +92,11 @@ final class DownloadMediaUseCase({
       _ => JobProgress(stage: .failed, errorMessage: added.message),
     };
   }
+
+  /// Known from the probe for a single video; read from the file for a
+  /// playlist or channel video.
+  Future<bool> _needsReencode(DownloadJob job, String mediaPath) async =>
+      job.request.needsReencode || (job.request.checkCodec && await _media.needsIphoneReencode(job, mediaPath));
 
   /// A photo post (or Threads / carousel videos), downloaded directly.
   /// See docs/extractors/photo_extractors.md#downloading-the-images.

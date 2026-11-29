@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
+import com.gss.mediatool.engine.ChildProcesses
 
 /**
  * Foreground service (`dataSync`) that keeps the process alive while
@@ -43,6 +44,14 @@ class DownloadService : Service() {
         }
         // Dart restarts the service if work is still active; never revive it on its own.
         return START_NOT_STICKY
+    }
+
+    // Swiping the app away closes it: the service would otherwise keep the process
+    // (and every running yt-dlp / ffmpeg) alive with nothing left to save the results.
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        ChildProcesses.stopAll()
+        stopSelf()
+        super.onTaskRemoved(rootIntent)
     }
 
     override fun onDestroy() {
