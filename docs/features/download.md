@@ -2,7 +2,7 @@
 
 > Status: built (v1 steps 1–2), not yet tested on every device. Feature folder: `lib/ui/features/download/`.
 
-Paste a link → Preview → choose Video / Audio / Photos and quality → download into the app's folder → the finished card offers Share and Remove.
+Paste a link → Preview → choose Video / Audio / Photos and quality → download into the app's folder → the finished card offers Share and Remove. A YouTube playlist or channel link opens a list instead: pick videos by group and download each as its own job (see [Playlists and Channels](#playlists-and-channels)).
 
 ## Screens and Widgets
 
@@ -21,6 +21,9 @@ download/
           media_preview_section.dart, media_preview_body.dart, preview_header.dart, preview_media.dart,
           preview_loading.dart, video_quality_chips.dart, audio_quality_chips.dart, photo_selection_grid.dart,
           reencode_hint.dart
+          list/                     # playlist / channel preview
+            list_preview_body.dart, list_header.dart, list_selection.dart, list_group_tile.dart,
+            list_entry_row.dart, list_checkbox.dart, list_quality_chips.dart
 ```
 
 The screen is a `ScreenScrollView`: header, `SupportedSitesRow`, `LinkField`, `LinkStatusPanel` (what the link is + **Preview**, hidden while that link's preview is open), `MediaPreviewSection` (the preview card, when open), then the job sections, or an empty state when there are no jobs.
@@ -30,8 +33,8 @@ The screen is a `ScreenScrollView`: header, `SupportedSitesRow`, `LinkField`, `L
 | Provider | Owns | Key methods |
 | --- | --- | --- |
 | `linkInputProvider` (`LinkInputNotifier`) | The field's text, the normalised URL, the detected `Site`, `LinkStatus` (empty / notALink / unsupported / recognised) | `pasteFromClipboard()`, `onChanged()`, `clear()` |
-| `mediaPreviewProvider` (`MediaPreviewNotifier`, keep-alive) | Preview status (`idle` when closed, `waitingForEngine`, …), the previewed `url`, `MediaInfo`, chosen kind, video option, audio quality, iPhone toggle, selected images, slideshow switch | `start(url, site)`, `close()`, `retry()`, `selectKind()`, `selectOption()`, `selectAudioQuality()`, `setIphoneCompatible()`, `toggleImage()`, `toggleSelectAll()`, `setSlideshowVideo()`, `buildRequest()` |
-| `downloadQueueProvider` (`DownloadQueueNotifier`, keep-alive) | All jobs (loaded from the database) + live progress per job; a "Downloaded and added to your Library" message when a job finishes | `enqueue(request)`, `cancel(id)`, `retry(id)`, `dismiss(id)`, `clearFinished()`, `share(id)`, `remove(id)` |
+| `mediaPreviewProvider` (`MediaPreviewNotifier`, keep-alive) | Preview status (`idle` when closed, `waitingForEngine`, …), the previewed `url`, `MediaInfo`, chosen kind, video option, audio quality, iPhone toggle, selected images, slideshow switch; for a playlist / channel the groups, chosen videos and quality cap | `start(url, site)`, `close()`, `retry()`, `selectKind()`, `selectOption()`, `selectAudioQuality()`, `setIphoneCompatible()`, `toggleImage()`, `toggleSelectAll()`, `setSlideshowVideo()`, `toggleEntry()`, `toggleCategory()`, `toggleAllEntries()`, `selectListQuality()`, `buildRequests()` |
+| `downloadQueueProvider` (`DownloadQueueNotifier`, keep-alive) | All jobs (loaded from the database) + live progress per job; a "Downloaded and added to your Library" message when a job finishes | `enqueue(requests)`, `cancel(id)`, `retry(id)`, `dismiss(id)`, `clearFinished()`, `share(id)`, `remove(id)` |
 | `engineStatusProvider` (`EngineStatusNotifier`, keep-alive) | Engine init status, `EngineInfo`, update check / update status | `retry()`, `checkForUpdate()`, `update()` (see [Settings](settings.md#engine)) |
 
 - The Download screen watches `engineStatusProvider` so the engine starts after the first frame and is ready by Preview (see [App Startup](../architecture/app_startup.md#engine-init-runs-after-the-first-frame)).
@@ -53,7 +56,7 @@ sequenceDiagram
     V->>P: start(url, site)
     P-->>V: MediaInfo (title, thumb, video options or post media)
     V->>P: choose kind / quality / images
-    V->>Q: enqueue(P.buildRequest())
+    V->>Q: enqueue(P.buildRequests())
     V->>V: preview closes, link field clears
     Q->>U: run(job)
     U-->>Q: JobProgress stream (downloading, processing, saving)
@@ -73,6 +76,19 @@ sequenceDiagram
 - **Audio:** `AudioQualityChips` (320 / 192 / 128 kbps, default from Settings).
 - **Photos:** `PhotoSelectionGrid` with every item selected, tap to toggle, Select all / none. A TikTok slideshow (with music) adds a **Save as video** switch.
 - The **Download** button reads "Download · 310 MB" (size when known), or "Download 6 photos" ("Download 6 items" when the post mixes photos and videos) for a post; it's disabled with nothing selected.
+
+## Playlists and Channels
+
+YouTube playlist (`/playlist?list=`) and channel links (`/@name`, `/channel/…`, `/c/…`, `/user/…`, and their tabs) are detected by `UrlUtils.looksLikeList`. `watch?v=…&list=…` stays a single video. `ResolveLinkUseCase` sends them to `MediaRepository.probeList`, a flat listing (`yt-dlp -J --flat-playlist`, see [Media Engine](../engine/media_engine.md#playlists-and-channels)) that returns a `MediaInfo` with `entries` (`ListEntry`: id, URL, title, length, thumbnail, `ListCategory`). Big channels take a while (thousands of videos can take minutes), so the loading text says so. An empty list fails with `DownloadMessages.emptyList`.
+
+`ListPreviewBody` replaces the normal preview:
+
+- `ListHeader`: avatar / cover, title, uploader · site · video count.
+- `ListSelection`: "N of M selected · total length · about 4.2 GB" with Select all / none, then the groups as `ListGroupTile`s (tristate checkbox, expands to the videos, 30 at a time with **Show more**). Regular videos are grouped by length (`ListCategory`: under 1 min, up to 5 / 30 min, up to 1 / 3 / 4 h, over 4 h, unknown length); a channel's **Shorts** and past **Live streams** get their own groups (from the channel tab, or a `/shorts/` URL). Upcoming and live-now streams are left out. Nothing is selected at first.
+- The size is an estimate: total length × a typical bitrate for the quality cap (`VideoQuality.typicalKbps`; Best counts as 1080p) or the MP3 bitrate, so expect about ±30 %. Videos without a length in the listing (most Shorts) aren't counted, and the size then ends in "+".
+- **Video / Audio**, then for video `ListQualityChips` (a height cap: Best / 4K / 1440p / 1080p / 720p / 480p, default 1080p) and the iPhone-compatible switch, with a hint that above 1080p some videos may be re-encoded; for audio the MP3 bitrate.
+- **Download N videos** (`buildRequests()`) makes one `DownloadRequest` per chosen video, and `enqueue(requests)` adds them in list order with the toast "Added N downloads". Shorts are vertical, so their cap applies to the width (`cap × 16/9` height).
+- Formats aren't known per video, so list jobs set `checkCodec`: after downloading, `MediaRepository.needsIphoneReencode` reads the video codec with ffmpeg and re-encodes only when it isn't H.264 or HEVC.
 
 ## Job Card
 
@@ -114,7 +130,8 @@ The Library's **Save to Photos / Save to Files** with the "remove from app?" pro
 
 - `DownloadQueueNotifier` runs at most **2** jobs at once; the rest wait as `queued` (oldest first).
 - ffmpeg work (iPhone re-encode, slideshow, conversions) goes through the shared `FfmpegSlot`, so only one ffmpeg job runs at a time across downloads and the converter (see [Media Engine](../engine/media_engine.md#concurrency)).
-- Jobs are saved to the `download_job` table on every stage change (not every percent), so the list survives a restart. Jobs that were queued or running when the app was killed come back as failed ("interrupted") with Retry; swiping the app away stops Dart-side tracking.
+- Jobs are saved to the `download_job` table on every stage change (not every percent), so the list survives a restart. Jobs that were queued or running when the app was killed come back as failed ("interrupted") with Retry.
+- Closing the app stops everything it started (lookups, downloads, conversions) on every platform; see [Media Engine](../engine/media_engine.md#when-the-app-closes).
 
 ## Running in the Background (Android)
 
@@ -127,7 +144,7 @@ Pigeon input: `lib/config/pigeon/background_work_api.dart` (Kotlin in `android/.
 `DownloadMediaUseCase.run(job)` streams `JobProgress`; the last one is done, failed or cancelled. `work/<jobId>/` is always cleared at the end.
 
 1. **Video / audio** (`MediaRepository.download`, yt-dlp): downloading → processing steps → finished file + thumbnail.
-2. If it's a video with iPhone-compatible on and the chosen option needs it, `MediaRepository.convertForIphone` re-encodes (`convertingForIphone`).
+2. If it's a video with iPhone-compatible on and the chosen option needs it (or, for playlist / channel jobs with `checkCodec`, the downloaded codec isn't H.264 / HEVC), `MediaRepository.convertForIphone` re-encodes (`convertingForIphone`).
 3. **Posts** (photos / carousel videos / Threads, `PostRepository.download`, direct HTTP): downloads every chosen item, then, with "Convert photos to JPG" on, converts them (`convertingPhotos`). A TikTok slideshow with **Save as video** becomes one MP4 with the music instead (`makingSlideshow`).
 4. `saving`: `LibraryRepository.addDownload` / `addPost` moves the files into `downloads/` and inserts the Library rows (a post's items share a `groupId`).
 5. `done` with the Library item ids and total size; on any failure `failed` with the catalog message.

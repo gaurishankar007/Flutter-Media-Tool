@@ -44,7 +44,10 @@ flowchart TD
     E -- "null" --> U(("Unsupported link"))
     E --> F{"Threads, looksLikePhotoPost, or engine not usable?"}
     F -- yes --> P["PostRepository.extract (extractor for site)"]
-    F -- no --> H["MediaRepository.probe (engine)"]
+    F -- no --> L{"looksLikeList? (YouTube playlist / channel)"}
+    L -- yes --> LP["MediaRepository.probeList (engine, --flat-playlist)"]
+    LP --> OK
+    L -- no --> H["MediaRepository.probe (engine)"]
     H -- success --> W{"Instagram /p/ or X?"}
     W -- yes --> X["Also extract the post; if it has photos, add a Photos choice"]
     W -- no --> OK(("MediaInfo"))

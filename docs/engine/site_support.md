@@ -6,14 +6,14 @@
 
 | Site | Video / audio | Photos | Route |
 | --- | --- | --- | --- |
-| YouTube | ✅ incl. 4K (VP9/AV1 only above 1080p) and Shorts | ❌ in yt-dlp → `YouTubePostExtractor` (Dart) for channel posts with images (`/post/`, `?lb=`) | yt-dlp + Dart |
+| YouTube | ✅ incl. 4K (VP9/AV1 only above 1080p) and Shorts; playlists and channels (pick videos by group) | ❌ in yt-dlp → `YouTubePostExtractor` (Dart) for channel posts with images (`/post/`, `?lb=`) | yt-dlp + Dart |
 | Facebook | ✅ videos and Reels; private posts need cookies | ❌ in yt-dlp → `FacebookPhotoExtractor` (Dart) for photo URLs. Many photo posts need cookies | yt-dlp + Dart |
 | Instagram | ✅ posts and Reels; Stories need cookies | ❌ in yt-dlp (`There is no video in this post`) → `InstagramPhotoExtractor` (Dart, public embed page, works without login). Carousels mixing photos and videos offer both | yt-dlp + Dart |
 | X / Twitter | ✅ tweets with video, Spaces (audio) | `XImageExtractor` (Dart, X's public syndication/embed data, full size `name=orig`). A tweet with video and photos offers both | yt-dlp + Dart |
 | TikTok | ✅ videos and `vm.tiktok` short links | ❌ in yt-dlp → `TikTokPhotoExtractor` (Dart) for `/photo/` URLs; optional **Save as video** turns the slideshow + music into one MP4 | yt-dlp + Dart |
 | Threads | ❌ no yt-dlp extractor → `ThreadsExtractor` (Dart) for videos | `ThreadsExtractor` (Dart) | Dart |
 
-Only single posts are in scope for v1. Whole profiles, playlists and collections aren't offered (the probe and download use `--no-playlist`).
+Single posts, plus YouTube playlists and channels: a playlist or channel link is listed flat (`--flat-playlist`) and each chosen video becomes its own download (see [Download](../features/download.md#playlists-and-channels)). Other sites' profiles and collections aren't offered (the single-video probe and download use `--no-playlist`).
 
 There is **no gallery-dl fallback**: when a Dart extractor can't read a post (e.g. an Instagram post that needs a login), the link fails with a message suggesting cookies.
 

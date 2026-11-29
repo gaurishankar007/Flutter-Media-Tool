@@ -11,8 +11,8 @@ abstract interface class MediaEngine {
   /// Unpacks / prepares yt-dlp, Python and ffmpeg. Returns the yt-dlp version and ffmpeg's video encoders.
   FutureData<EngineInfo> init();
 
-  /// Runs `yt-dlp -J` (args from YtDlpArgsBuilder.probe).
-  FutureData<ProbeResponseDto> probe(List<String> args);
+  /// Runs `yt-dlp -J` (args from YtDlpArgsBuilder.probe / probeList) and returns the decoded JSON.
+  FutureData<JsonMap> probe(List<String> args);
 
   /// Runs yt-dlp for jobId. The stream ends after its last event.
   Stream<EngineEvent> download(String jobId, List<String> args);
@@ -57,7 +57,7 @@ flowchart LR
 -J --no-playlist --no-warnings [--cookies <file> | --cookies-from-browser <browser>] URL
 ```
 
-`MediaRepositoryImpl.probe` builds the args, `ProbeResponseDto` keeps only what the app needs from the JSON, and `MediaInfoMapper` turns it into `MediaInfo`:
+The engine returns the decoded JSON; `MediaRepositoryImpl.probe` builds the args, `ProbeResponseDto` keeps only what the app needs from the JSON, and `MediaInfoMapper` turns it into `MediaInfo`:
 
 - **Quality options:** tiers 2160 / 1440 / 1080 / 720 / 480 / 360 by the format's short side (so portrait videos land in the right tier), plus **Best** first. Each option's size = the highest-bitrate video format in that tier (`filesize`, else `filesize_approx`, else bitrate × duration) + the best audio, unless that format already has audio. Unknown size shows as "~". A clip below 360p still gets one option.
 - **Audio:** 320 / 192 / 128 kbps MP3 (`AudioQuality`), size = duration × bitrate.
@@ -99,6 +99,26 @@ A video + audio download reports two downloads in a row. At each `[download] Des
 
 Every platform delivers raw stdout lines (iOS included: the shim runs yt-dlp's CLI entry point, not progress-hook dicts), so this one parser serves every platform.
 
+## Playlists and Channels
+
+`YtDlpArgsBuilder.probeList(url, cookiesPath:, browser:)`:
+
+```
+-J --flat-playlist --no-warnings [--cookies <file> | --cookies-from-browser <browser>] URL
+```
+
+`MediaRepositoryImpl.probeList` runs it through the same `probe`. A flat listing doesn't open each video, so it has no formats or sizes, but it does have each entry's id, URL, title, `duration` (missing for most Shorts), `live_status` and thumbnails. `MediaListDto` reads it:
+
+- A channel root returns one nested playlist per tab (Videos `/videos`, Live `/streams`, Shorts `/shorts`); entries are collected recursively and tagged with their tab (`ListTab`). A `/shorts/` entry URL always counts as a Short.
+- Only YouTube videos are kept (`ie_key: Youtube`); upcoming and live-now streams are skipped, and duplicates (the same video in two tabs) are dropped.
+- The cover is the channel's square avatar, else the playlist's largest thumbnail; each entry keeps its smallest thumbnail.
+
+`MediaListMapper` turns it into `MediaInfo.entries` (`ListEntry` with a `ListCategory`: Shorts, Live streams, or a length bucket). See [Download](../features/download.md#playlists-and-channels).
+
+Each chosen video is then a normal download with a height cap. Its formats were never probed, so the job has `checkCodec`: `MediaRepository.needsIphoneReencode(job, mediaPath)` reads the downloaded file with `ffmpeg -i` (`FfmpegInfoParser`) and re-encodes for iPhone only when the video codec isn't `h264` or `hevc`.
+
+Probing a big channel is slow: about 6,200 videos took over 4 minutes in testing, one page of the channel at a time.
+
 ## Reading Local Files
 
 The converter and the tools read imported files (through `LocalMediaReader`) with `FfmpegCommandBuilder.probe(path)` = `ffmpeg -hide_banner -i <file>`. With no output ffmpeg prints the input summary to stderr and exits with an error, so the result arrives as `EngineFailed(output)`. `FfmpegInfoParser` reads duration, the first video stream's codec and size (swapping width/height for a 90° rotation flag, ignoring cover art), and the first audio stream's codec and bitrate. No ffprobe is needed. See [Convert](../features/convert.md).
@@ -113,6 +133,20 @@ The converter and the tools read imported files (through `LocalMediaReader`) wit
 | Windows | `taskkill /PID <pid> /T /F` (the whole tree) |
 
 After a cancel (or any end of a job) the repository deletes `work/<jobId>/`.
+
+## When the App Closes
+
+Closing the app stops every lookup, download and conversion it started; nothing keeps running without it. yt-dlp (and the ffmpeg it starts) and ffmpeg run as child processes on Android and the desktops, so each platform ends the whole process tree natively when the app closes:
+
+| Platform | When | How |
+| --- | --- | --- |
+| Android | The activity finishes (Back out of the app, or closed), or the app is swiped away from Recents while `DownloadService` runs (`onTaskRemoved`) | `ChildProcesses.stopAll()`: walks `/proc` for the app's descendants, stops them (SIGSTOP) so none can start a new child, then kills them all |
+| iOS | — | Nothing to do: yt-dlp (CPython) and FFmpegKit run inside the app process |
+| macOS | `NSApplication.willTerminateNotification` | `ChildProcesses.stopAll()` in `AppDelegate.swift`: the same freeze-then-kill over the process tree (`sysctl KERN_PROC_ALL`) |
+| Windows | Always | At startup the app puts itself in a job object with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` (`main.cpp`); every child joins it, and Windows kills them all when the app exits, even after a crash |
+| Linux | GApplication shutdown | `StopChildProcesses()` in `my_application.cc`: a `/proc` tree walk, SIGSTOP, then SIGKILL |
+
+Leaving the app with Home on Android isn't closing it: downloads keep running there (with the foreground service). A force quit or crash on macOS or Linux can't run any code, so children may outlive it there. Closing the preview doesn't cancel a lookup that's already running; it finishes in the background and is ignored.
 
 ## Updates
 

@@ -14,7 +14,7 @@ library/
     library_kind_filter.dart, library_sort.dart
   providers/
     library/library_notifier.dart                 # live list, filter, multi-select (keep-alive)
-    library_actions/library_actions_notifier.dart # save to Photos / Files, share, delete, remove prompt
+    library_actions/library_actions_notifier.dart # save to Photos / Files / folder, share, delete, remove prompt
     media_viewer/media_viewer_notifier.dart       # open item + swipe list (autoDispose)
   views/
     library/
@@ -32,6 +32,7 @@ library/
     item_action_sheet.dart         # showItemActionSheet + confirmAndDelete
     library_actions_listener.dart  # toasts + the remove prompt for the visible route
     library_picker_sheet.dart      # a Library grid in a sheet to pick inputs (Convert, Tools)
+    selection_actions_bar.dart     # multi-select bar (Library and post page)
 ```
 
 ## Providers
@@ -39,7 +40,7 @@ library/
 | Provider | Owns | Key methods |
 | --- | --- | --- |
 | `libraryProvider` (`LibraryNotifier`, keep-alive) | Every item from `LibraryRepository.watchItems()` (unfiltered), the `LibraryFilter`, multi-select | `setKind()`, `toggleSite()`, `search()`, `setSort()`, `startSelecting()`, `stopSelecting()`, `toggleSelected()`, `toggleSelectedAll(ids)`, `toggleSelectAll()` |
-| `libraryActionsProvider` (`LibraryActionsNotifier`) | Busy item ids, and `pendingRemovePrompt` (the items just saved + destination) | `saveToPhotos(ids)`, `saveToFiles(id)`, `share(ids)`, `delete(ids)`, `confirmRemoveAfterSave({dontAskAgain})`, `dismissRemovePrompt({dontAskAgain})` |
+| `libraryActionsProvider` (`LibraryActionsNotifier`) | Busy item ids, and `pendingRemovePrompt` (the items just saved + destination) | `saveToPhotos(ids)`, `saveToFiles(id)`, `saveToFolder(ids)`, `share(ids)`, `delete(ids)`, `confirmRemoveAfterSave({dontAskAgain})`, `dismissRemovePrompt({dontAskAgain})` |
 | `mediaViewerProvider` (`MediaViewerNotifier`, `.autoDispose`) | The ids the viewer pages through and the current index | `open(id, ids)`, `show(index)`, `next()`, `previous()`, `retain(existingIds)` |
 
 The repository streams every row; filtering, sorting and grouping happen in `LibraryState` (`visibleItems`, `visible`, and `group(groupId)`: one post's items by `groupIndex`, ignoring the filter).
@@ -64,25 +65,35 @@ From the action sheet (`showItemActionSheet`):
 | **Convert** | `ConvertSourceNotifier.pickFromLibrary(id)`, then pushes `ConvertRoute` (the Convert & Compress screen, above the tabs). Single items only; not for PDFs. |
 | **Delete** | `confirmAndDelete` (`ConfirmDialog`), then delete files + thumbnails + rows. |
 
-**Multi-select:** `SelectionBar` shows the count, **Select all / none**, and Save to Photos (skips audio and PDFs), Share and Delete for the selected items. Tapping a grouped card selects all its items.
+**Multi-select:** `SelectionBar` (on the shared `SelectionActionsBar`) shows the count, **Select all / none**, and Save to Photos (skips audio and PDFs), **Save to folder**, Share and Delete for the selected items. Tapping a grouped card selects all its items. Select all, then Save to folder, copies the whole Library (or everything the filter shows).
+
+## Save to Folder
+
+`LibraryRepository.saveToFolder(ids)` asks for a folder once (`FileExportService.exportToFolder`) and copies every item into it, keeping each post's items in their order:
+
+- When the items span several posts (or posts and single items), each post with at least two of the items gets a subfolder named after its title (`FilenameUtils.fromTitle`; two posts with the same title get `Title (2)`). Single items go straight into the chosen folder.
+- When they're all from one post, they go straight into the chosen folder.
+- A name that's already taken gets a number (`name (2).mp4`); nothing is overwritten. On Android the documents provider numbers them.
+- Every item is marked `savedToFilesAt`, the toast says "Saved N files to the folder", and the remove prompt follows like any confirmed save.
 
 ## Post Page
 
 `LibraryPostRoute(groupId)` (`/library/post`) opens full screen above the tabs when a grouped card is tapped, and from a tool's **Open** when it made several files.
 
 - `PostHeader`: the first item's title, site badge and uploader, then "N items · size" and the date added.
-- `PostActions` (a wrapping `ChipRow` of `TonalButton`s): **Save all to Photos** (only the items that can go there), **Share all**, **Delete all** (with `confirmAndDelete`). Save to Files asks for a destination per file, so it stays per item (open an item, or use its action sheet).
-- `PostItemGrid`: every item as a `MediaCard` in the post's order. Tap opens the viewer paging through just this post; long-press / right-click opens that item's action sheet.
+- `PostActions` (a wrapping `ChipRow` of `TonalButton`s): **Save all to Photos** (only the items that can go there), **Save all to folder**, **Share all**, **Delete all** (with `confirmAndDelete`) and **Select**. Save to Files (one file, choosing its name) stays per item.
+- **Select** swaps `PostActions` for a `SelectionActionsBar` (count, Select all / none, **Done**, and Save to Photos / Save to folder / Share / Delete for the chosen items). The selection lives on this page only (a hook), so it doesn't touch the Library's multi-select.
+- `PostItemGrid`: every item as a `MediaCard` in the post's order. Tap opens the viewer paging through just this post (or toggles the item while selecting); long-press / right-click opens that item's action sheet.
 - The page follows `libraryProvider.group(groupId)`: deleted items drop out, and the page pops once the group is empty. It's wrapped in `LibraryActionsListener`, so saves show toasts and the remove prompt here too.
 
 ## Save and the Remove Prompt
 
 ```mermaid
 flowchart TD
-    A["Save to Photos / Save to Files"] --> B{"SaveResult"}
+    A["Save to Photos / Files / folder"] --> B{"SaveResult"}
     B -- "cancelled" --> X(("Nothing"))
     B -- "failure" --> E["Toast with the error"]
-    B -- "saved" --> C["Mark saved, toast 'Saved to Photos / Files'"]
+    B -- "saved" --> C["Mark saved, toast 'Saved to Photos / Files / the folder'"]
     C --> D{"askRemoveAfterSave?"}
     D -- "off" --> Y(("Done"))
     D -- "on" --> P["SavedRemovePrompt dialog"]

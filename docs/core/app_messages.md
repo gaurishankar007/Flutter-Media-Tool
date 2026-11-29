@@ -1,6 +1,6 @@
 # App Messages
 
-> Status: built. File: `lib/core/messages/app_messages.dart`. Current `kMessagesVersion`: `14`.
+> Status: built. File: `lib/core/messages/app_messages.dart`. Current `kMessagesVersion`: `16`.
 
 Every string the app writes itself (toasts, dialog text, empty and error states, button labels, semantic labels, validator errors) lives in one catalog. Never write a user-facing literal at the call site.
 
@@ -64,6 +64,8 @@ Areas, in file order:
 | 12 | Added `DownloadMessages.addedToLibrary` / `closePreview` and `ConvertMessages.addedToLibrary`. |
 | 13 | Convert tab became Tools: removed `NavMessages.convert`, added `NavMessages.tools` and `ToolsMessages`; added `LibraryMessages.documents` and post page strings, `SettingsMessages.storageDocuments`. |
 | 14 | Trim keeps or removes several clips: reworded `ToolsMessages.trimVideoBody`; added clip, preview, trim mode and `ToolsMessages.partHint` strings. Removed `LibraryMessages.postSaveToFilesHint` and `ConvertMessages.change` (a picked file now has a close button: `CommonMessages.remove`). |
+| 15 | Added YouTube playlist / channel strings (`DownloadMessages.loadingList`, `emptyList`, list groups, `downloadList`, `addedMany`, …). |
+| 16 | Added Save to folder strings (`LibraryMessages.saveToFolder`, `savedToFolder`, `saveAllToFolder`) and `DownloadMessages.estimatedSize` (playlist / channel size estimate). |
 
 ## Localisation
 

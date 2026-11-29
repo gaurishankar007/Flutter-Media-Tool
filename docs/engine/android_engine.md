@@ -47,11 +47,11 @@ Downloads keep going when the app is in the background or the screen is off.
 - On iOS and macOS `NoopBackgroundWorkService` stands in.
 - `POST_NOTIFICATIONS` is requested (`permission_handler`) when a download is added on Android 13+. If it's denied, downloads still run; only the notification is hidden.
 - Android 15+ limits `dataSync` services per day; on `onTimeout` the service stops itself.
-- Swiping the app away from recents ends the Dart side, so the queue stops tracking jobs.
+- Swiping the app away from Recents (`DownloadService.onTaskRemoved`) or backing out of it (`MainActivity.onDestroy` while finishing) stops every yt-dlp and ffmpeg process (`engine/ChildProcesses.kt`) and the service. Leaving with Home keeps downloads running. See [Media Engine](media_engine.md#when-the-app-closes).
 
 ## Storage
 
-Files go to the app's own folder (`AppDirectories`, under Application Support). Nothing goes to MediaStore until the user taps **Save to Photos** (gallery, via `gal`) or **Save to Files** (SAF `ACTION_CREATE_DOCUMENT` through Pigeon `file_export_api.dart`, Kotlin `export/FileExporter.kt`). See [Library](../features/library.md).
+Files go to the app's own folder (`AppDirectories`, under Application Support). Nothing goes to MediaStore until the user taps **Save to Photos** (gallery, via `gal`) or **Save to Files** (SAF `ACTION_CREATE_DOCUMENT` through Pigeon `file_export_api.dart`, Kotlin `export/FileExporter.kt`) / **Save to folder** (SAF `ACTION_OPEN_DOCUMENT_TREE`, then one new document per file; the provider numbers taken names). See [Library](../features/library.md).
 
 ## Quality Strategy on Android
 

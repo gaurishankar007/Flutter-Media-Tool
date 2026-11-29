@@ -35,6 +35,7 @@ The Windows script also clears the "downloaded from the internet" mark (`Unblock
 - **Environment** (`DesktopEngineBinaries.environment`): `bin` goes first on `PATH` (`;`-separated on Windows). macOS adds Homebrew paths (GUI apps start with a bare `PATH`, and a non-bundled `deno` may live there). `LANG` / `LC_ALL` are `en_US.UTF-8` on macOS and `C.UTF-8` on Linux; all three set `PYTHONUTF8=1` and `PYTHONIOENCODING=utf-8`, so titles and file names survive.
 - **Extra yt-dlp args** the shared builder can't know: `--ffmpeg-location <bin>`, and `--js-runtimes deno:<bin>/deno` when deno is bundled.
 - **Cancel:** yt-dlp is a bootloader with Python (and ffmpeg) below it, so the whole tree is stopped. macOS / Linux: SIGTERM to the process and its descendants (`pgrep -P`), SIGKILL after 3 s. Windows: `taskkill /PID <pid> /T /F` (console programs have no graceful stop).
+- **On quit:** every yt-dlp and ffmpeg process the app started is stopped too. macOS: `ChildProcesses.stopAll()` on `willTerminate` (a `sysctl` tree walk, SIGSTOP then SIGKILL). Windows: the app runs in a job object with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`, so Windows ends the children when the app exits, crash included. Linux: a `/proc` tree walk on GApplication shutdown. See [Media Engine](media_engine.md#when-the-app-closes).
 - **No console windows on Windows:** yt-dlp and ffmpeg are console programs, and a GUI app without a console would open one window per process. `windows/runner/main.cpp` therefore allocates one hidden console at startup (`AllocConsole` + `ShowWindow(SW_HIDE)`) when it isn't started from a terminal or debugger; the child processes share it. It can flash briefly when the app opens.
 - **Hardware encoders:** the iPhone re-encode and compression use `libx264` on Windows and Linux (no NVENC / QSV / AMF / VAAPI yet), so they are slower than on macOS.
 
@@ -51,7 +52,7 @@ The bundled binary may be read-only (signed macOS bundle, `Program Files`), so b
 | Service | Windows | Linux |
 | --- | --- | --- |
 | Save to Photos (`GalleryService`) | `gal`: the Pictures library, `MediaTool` album | `LinuxGalleryService`: copies into `MediaTool/` in the Pictures or Videos folder (`xdg-user-dir`, else `~/Pictures`, `~/Videos`), never overwriting (`name (2).mp4`) |
-| Save to Files (`FileExportService`) | `DesktopFileExportService`: the common save dialog (`file_picker`), then a streamed copy | Same, with the desktop portal, `zenity` or `kdialog` (one must be installed) |
+| Save to Files (`FileExportService`) | `DesktopFileExportService`: the common save dialog (`file_picker`), then a streamed copy. Save to folder: the folder dialog (`FilePicker.pickDirectory`), then a copy of each file (`name (2).mp4` when taken) | Same, with the desktop portal, `zenity` or `kdialog` (one must be installed) |
 | Share | `share_plus` | `share_plus` |
 | Playback | `video_player_win` (Media Foundation), registered automatically | None: the Library viewer shows "This file can't be played here" and the preview stays a thumbnail |
 | Background work | No-op (desktops keep running) | No-op |

@@ -66,12 +66,13 @@ Get the latest version from the **[Releases page](https://github.com/gaurishanka
 |---|---|
 | Save a video | MP4 from Best / 4K / 1440p / 1080p / 720p / 480p, with a size estimate for each |
 | Save just the audio | MP3 at 320 / 192 / 128 kbps |
+| Download a YouTube playlist or channel | Lists every video, grouped by length, with Shorts and past live streams apart. Pick groups or single videos, see their total length and estimated size, and download them all as MP4 or MP3 |
 | Save photos from a post | JPG photos from Instagram carousels, TikTok photo slideshows, Facebook photo posts and albums, Threads and X. Choose which photos to keep. |
 | Turn a TikTok slideshow into a video | "Save as video" builds an MP4 from the slides and their music |
 | Watch before downloading | Preview the thumbnail, title, uploader and duration, and play the video in the app before downloading |
 | Play the files on an iPhone | iPhone-compatible output (HEVC or H.264 + AAC in MP4) is on by default |
 | Keep downloading in the background | Android runs downloads in a foreground service with a progress notification and a Cancel button |
-| Manage your downloads | Use the **Library**: search, filter, sort, view or play, then Save to Photos, Save to Files, Share or Delete |
+| Manage your downloads | Use the **Library**: search, filter, sort, view or play, then Save to Photos, Save to Files, save many (or the whole Library) to a folder, Share or Delete |
 | Convert a file | Video ↔ MP4 / MKV / WebM / MOV, video → MP3 / M4A, image ↔ JPG / PNG / WebP / HEIC |
 | Shrink a file | Video: quality presets, a max resolution or "aim for about N MB". Image: resize, set quality, strip metadata |
 | Work with PDFs | Images → PDF (page size, orientation, margin), PDF → images, merge, split, reorder / rotate / delete pages, compress, remove a password |
@@ -85,7 +86,7 @@ Get the latest version from the **[Releases page](https://github.com/gaurishanka
 
 | Site | Video / audio | Photos |
 |---|---|---|
-| YouTube | ✅ videos and Shorts, up to 4K, plus MP3 | ✅ channel posts with images |
+| YouTube | ✅ videos and Shorts, up to 4K, plus MP3; playlists and channels | ✅ channel posts with images |
 | Facebook | ✅ videos and Reels | ✅ photo posts and albums |
 | Instagram | ✅ posts and Reels (Stories need cookies) | ✅ photos and carousels |
 | X / Twitter | ✅ videos | ✅ images |
@@ -103,20 +104,23 @@ The bottom bar shows on phones and a sidebar shows on tablets and desktops.
 ### ⬇️ Download
 - Paste a link, or use the paste button. The app recognises the site and shows a preview.
 - Choose **Video**, **Audio** or **Photos**, then a quality. The defaults come from Settings.
+- A YouTube **playlist or channel** link lists its videos in groups: by length (under 1 minute up to over 4 hours), then **Shorts** and **Live streams**. Tick groups or single videos, see the total length and an estimated size, choose a maximum quality (or Audio), and each video is added to the queue. Big channels can take a few minutes to list.
 - Downloads go into a queue that runs up to two at a time. Each one shows progress, speed and ETA, with Cancel and Try again.
 - Each stage is shown: downloading, merging, extracting audio, converting for iPhone, and saving.
+- Closing the app stops every download, conversion and lookup it started.
 - Finished downloads get **Share** and **Remove**. Tap one to open it in the viewer.
 - When a download fails, it suggests a fix: **Update engine** if the site changed, or **Cookies** if the post needs a login.
 
 ### 📚 Library
 - Everything you download, convert or make with a tool is saved in the **app's own folder** first, not straight to your gallery.
 - A grid of thumbnails. You can filter by Videos, Audio, Photos or PDFs and by site, sort by newest, oldest or largest, and search by title.
-- A post's photos (or a tool's several results) are grouped into one card. Tap it to open the post: its details, Save all to Photos, Share all, Delete all, and every item.
+- A post's photos (or a tool's several results) are grouped into one card. Tap it to open the post: its details, Save all to Photos, Save all to folder, Share all, Delete all, **Select** to act on some items, and every item.
 - PDFs open in a built-in viewer.
 - A full-screen viewer lets you swipe between items. It plays video and audio, and you can zoom into photos.
 - Actions for each item, or for several selected at once:
   - **Save to Photos** (gallery)
   - **Save to Files** (a folder or the Files app)
+  - **Save to folder** (several items at once: pick a folder and they're all copied there, each post in its own subfolder; Select all saves the whole Library)
   - **Share**
   - **Delete**
   - **Convert**
@@ -177,9 +181,11 @@ Live device stats. Network, RAM, CPU and GPU update every second with a 60-secon
 2. **Get the MP3:** do the same, but choose **Audio** and **320 kbps**.
 3. **Save carousel photos:** paste an Instagram, TikTok, Facebook, Threads or X photo post → **Photos** → untick the ones you don't want → **Download N photos**.
 4. **Move it to your gallery:** **Library** → long-press the item → **Save to Photos** → choose whether to remove it from the app.
-5. **Make a video smaller to send:** **Tools** → **Convert & compress** → **From Library** → **Compress** → "aim for about 25 MB" → **Convert** → **Share**.
-6. **Download a private post:** export cookies from a browser where you're logged in to that site (Settings → Cookies shows how) → import them for that site → paste the link again.
-7. **When a site stops working:** **Settings → Engine → Update**, or tap **Update engine** on the failed download.
+5. **Download a whole channel:** paste a YouTube channel or playlist link → **Preview** → tick **Under 5 minutes** (or any group) → **1080p** → **Download N videos**.
+6. **Back up the Library:** **Library** → **Select** → **Select all** → **Save to folder** → pick a folder.
+7. **Make a video smaller to send:** **Tools** → **Convert & compress** → **From Library** → **Compress** → "aim for about 25 MB" → **Convert** → **Share**.
+8. **Download a private post:** export cookies from a browser where you're logged in to that site (Settings → Cookies shows how) → import them for that site → paste the link again.
+9. **When a site stops working:** **Settings → Engine → Update**, or tap **Update engine** on the failed download.
 
 ## Getting started
 
