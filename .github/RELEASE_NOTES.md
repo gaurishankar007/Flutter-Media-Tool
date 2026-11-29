@@ -1,3 +1,4 @@
-- Trim video: keep or remove several clips. Kept clips can be joined into one video or saved as separate videos; removed clips are cut out and the rest is joined.
-- Trim and Video to GIF now have a preview player with a timeline, times to a tenth of a second, and Start here / End here buttons.
-- A picked file now has a close (✕) button instead of Change, in Tools and in Convert.
+- YouTube playlists and channels: paste a playlist or channel link to see every video, grouped by length (under 1 min up to over 4 h), with Shorts and past live streams in their own groups. Pick groups or single videos, see the total length and an estimated size, choose a maximum quality or MP3, and each video downloads as its own job.
+- Save to folder: in the Library, select items (or Select all for the whole Library) and copy them into a folder you pick; each post gets its own subfolder. Post pages have Save all to folder, and Select to save, share or delete only some items.
+- Closing the app now stops every download, conversion and lookup it started (Android, macOS, Windows, Linux).
+- Playlist and channel videos are re-encoded for iPhone only when the downloaded codec needs it.
