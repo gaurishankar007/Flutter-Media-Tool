@@ -34,7 +34,7 @@ class const NavBarItem({
               curve: AppMotion.standard,
               width: selected ? 48 : 36,
               height: 30,
-              decoration: BoxDecoration(gradient: selected ? AppGradients.aurora : null, borderRadius: AppRadius.pill),
+              decoration: BoxDecoration(gradient: selected ? AppGradients.brand : null, borderRadius: AppRadius.pill),
               child: Stack(
                 alignment: .center,
                 clipBehavior: .none,

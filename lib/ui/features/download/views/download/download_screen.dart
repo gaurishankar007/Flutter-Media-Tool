@@ -7,7 +7,7 @@ import 'package:media_tool/core/messages/app_messages.dart';
 import 'package:media_tool/ui/core/themes/app_spacing.dart';
 import 'package:media_tool/ui/core/ui/base/cards/app_card.dart';
 import 'package:media_tool/ui/core/ui/base/form/link_field.dart';
-import 'package:media_tool/ui/core/ui/base/layout/aurora_glow.dart';
+import 'package:media_tool/ui/core/ui/base/layout/brand_glow.dart';
 import 'package:media_tool/ui/core/ui/base/layout/screen_header.dart';
 import 'package:media_tool/ui/core/ui/base/layout/screen_scroll_view.dart';
 import 'package:media_tool/ui/core/ui/base/states/empty_state.dart';
@@ -68,7 +68,7 @@ class const DownloadScreen({super.key}) extends HookConsumerWidget {
     }
 
     return ScreenScrollView(
-      background: const AuroraGlow(),
+      background: const BrandGlow(),
       children: [
         const ScreenHeader(title: DownloadMessages.title, subtitle: DownloadMessages.subtitle, large: true),
         const SupportedSitesRow(),

@@ -10,7 +10,7 @@ import 'package:media_tool/ui/core/ui/base/states/error_state.dart';
 import 'package:media_tool/ui/core/utils/local_media.dart';
 import 'package:media_tool/ui/features/library/models/library_entry.dart';
 
-/// Cover art (or the Aurora gradient with a note), title and player controls.
+/// Cover art (or the brand gradient with a note), title and player controls.
 class const AudioViewer({super.key, required final LibraryEntry entry, required final bool active}) extends HookWidget {
   @override
   Widget build(BuildContext context) {
@@ -41,7 +41,7 @@ class const AudioViewer({super.key, required final LibraryEntry entry, required 
                   borderRadius: AppRadius.xlAll,
                   child: cover == null
                       ? DecoratedBox(
-                          decoration: const BoxDecoration(gradient: AppGradients.aurora),
+                          decoration: const BoxDecoration(gradient: AppGradients.brand),
                           child: Icon(Symbols.music_note_rounded, size: 96, color: context.colors.onPrimary),
                         )
                       : Image(image: LocalMedia.image(cover), fit: .cover),

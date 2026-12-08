@@ -5,7 +5,7 @@ import 'package:media_tool/ui/core/themes/app_motion.dart';
 import 'package:media_tool/ui/core/themes/app_spacing.dart';
 import 'package:media_tool/ui/core/themes/theme.dart';
 
-/// A pill progress bar filled with the Aurora gradient. Animates between
+/// A pill progress bar filled with the brand gradient. Animates between
 /// values; [value] null shows a sliding indeterminate segment. [color]
 /// replaces the gradient (e.g. `success` when done, `error` when failed).
 class const GradientProgressBar({super.key, final double? value, final Color? color, final double height = 6})
@@ -26,7 +26,7 @@ class const GradientProgressBar({super.key, final double? value, final Color? co
     }, [indeterminate, reduceMotion]);
 
     final fill = BoxDecoration(
-      gradient: color == null ? AppGradients.aurora : null,
+      gradient: color == null ? AppGradients.brand : null,
       color: color,
       borderRadius: AppRadius.pill,
     );

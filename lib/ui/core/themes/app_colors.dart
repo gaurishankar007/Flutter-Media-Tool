@@ -19,17 +19,18 @@ final class const AppColors({
   required final Color error,
   required final Color scrim,
 }) extends ThemeExtension<AppColors> {
+  /// Royal: royal blue into purple on blue-black.
   static const dark = AppColors(
-    background: Color(0xFF0B0B12),
-    surface: Color(0xFF14141F),
-    surfaceRaised: Color(0xFF1C1C2A),
-    outline: Color(0xFF2A2A3C),
-    textPrimary: Color(0xFFF5F5FA),
-    textSecondary: Color(0xFFA1A1B5),
-    textMuted: Color(0xFF6B6B80),
-    primary: Color(0xFF6A4CF5),
+    background: Color(0xFF0B0A16),
+    surface: Color(0xFF15132A),
+    surfaceRaised: Color(0xFF1E1B38),
+    outline: Color(0xFF2E2A4C),
+    textPrimary: Color(0xFFF4F3FC),
+    textSecondary: Color(0xFFA6A2C4),
+    textMuted: Color(0xFF6F6B90),
+    primary: Color(0xFF5B4CEC),
     onPrimary: Color(0xFFFFFFFF),
-    primaryText: Color(0xFF8B73FF),
+    primaryText: Color(0xFF9F8CFF),
     secondary: Color(0xFF22D3EE),
     success: Color(0xFF22C55E),
     warning: Color(0xFFF5A524),
@@ -38,21 +39,21 @@ final class const AppColors({
   );
 
   static const light = AppColors(
-    background: Color(0xFFF7F7FB),
+    background: Color(0xFFF7F7FC),
     surface: Color(0xFFFFFFFF),
-    surfaceRaised: Color(0xFFF0F0F7),
-    outline: Color(0xFFE2E2EC),
-    textPrimary: Color(0xFF0F0F1A),
-    textSecondary: Color(0xFF5B5B70),
-    textMuted: Color(0xFF8E8EA3),
-    primary: Color(0xFF6A4CF5),
+    surfaceRaised: Color(0xFFEFEEF9),
+    outline: Color(0xFFE0DFEE),
+    textPrimary: Color(0xFF0F0E1F),
+    textSecondary: Color(0xFF57557A),
+    textMuted: Color(0xFF8C8AA8),
+    primary: Color(0xFF4F46E5),
     onPrimary: Color(0xFFFFFFFF),
-    primaryText: Color(0xFF5A3DE6),
+    primaryText: Color(0xFF4A35D6),
     secondary: Color(0xFF0891B2),
     success: Color(0xFF16A34A),
     warning: Color(0xFFD97706),
     error: Color(0xFFE11D48),
-    scrim: Color(0x660F0F1A),
+    scrim: Color(0x660F0E1F),
   );
 
   @override

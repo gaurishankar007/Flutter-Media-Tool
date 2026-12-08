@@ -36,7 +36,7 @@ class const SidebarItem({
                 spacing: AppSpacing.md,
                 children: [
                   ShaderMask(
-                    shaderCallback: AppGradients.aurora.createShader,
+                    shaderCallback: AppGradients.brand.createShader,
                     blendMode: selected ? .srcIn : .dst,
                     child: Icon(
                       destination.icon,

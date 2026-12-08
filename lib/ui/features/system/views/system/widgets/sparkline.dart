@@ -79,15 +79,15 @@ class _SparklinePainter({
               begin: .topCenter,
               end: .bottomCenter,
               colors: [
-                AppGradients.auroraColors.first.withValues(alpha: fillAlpha),
-                AppGradients.auroraColors.first.withValues(alpha: 0),
+                AppGradients.brandColors.first.withValues(alpha: fillAlpha),
+                AppGradients.brandColors.first.withValues(alpha: 0),
               ],
             ).createShader(rect),
         )
         ..drawPath(
           primary,
           Paint()
-            ..shader = const LinearGradient(colors: AppGradients.auroraColors).createShader(rect)
+            ..shader = const LinearGradient(colors: AppGradients.brandColors).createShader(rect)
             ..style = .stroke
             ..strokeWidth = _stroke
             ..strokeJoin = .round

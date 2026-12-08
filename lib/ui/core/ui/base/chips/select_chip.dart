@@ -4,7 +4,7 @@ import 'package:media_tool/ui/core/themes/app_motion.dart';
 import 'package:media_tool/ui/core/themes/app_spacing.dart';
 import 'package:media_tool/ui/core/themes/theme.dart';
 
-/// A selectable pill (filters, quality, format). Selected uses the Aurora gradient.
+/// A selectable pill (filters, quality, format). Selected uses the brand gradient.
 class const SelectChip({
   super.key,
   required final String label,
@@ -23,7 +23,7 @@ class const SelectChip({
         duration: AppMotion.fast,
         curve: AppMotion.standard,
         decoration: BoxDecoration(
-          gradient: selected ? AppGradients.aurora : null,
+          gradient: selected ? AppGradients.brand : null,
           color: selected ? null : colors.surfaceRaised,
           borderRadius: AppRadius.pill,
           border: .all(color: selected ? Colors.transparent : colors.outline),

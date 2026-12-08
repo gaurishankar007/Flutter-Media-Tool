@@ -7,7 +7,7 @@ import 'package:media_tool/ui/core/themes/theme.dart';
 /// One choice in a [SegmentedPicker].
 typedef Segment<T> = ({T value, String label, IconData? icon});
 
-/// Equal-width segments on a raised track, with an Aurora pill that slides to
+/// Equal-width segments on a raised track, with a brand pill that slides to
 /// the selected one (Video / Audio / Photos, Convert / Compress).
 class const SegmentedPicker<T>({
   super.key,
@@ -43,7 +43,7 @@ class const SegmentedPicker<T>({
                 heightFactor: 1,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    gradient: AppGradients.aurora,
+                    gradient: AppGradients.brand,
                     borderRadius: const .all(.circular(AppRadius.md - AppSpacing.xs)),
                     boxShadow: [BoxShadow(color: colors.primary.withValues(alpha: 0.3), blurRadius: 12)],
                   ),

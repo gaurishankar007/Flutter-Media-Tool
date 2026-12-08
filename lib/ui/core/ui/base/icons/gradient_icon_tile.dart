@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:media_tool/ui/core/themes/app_gradients.dart';
 import 'package:media_tool/ui/core/themes/theme.dart';
 
-/// An icon painted with the Aurora gradient on a soft tinted square.
+/// An icon painted with the brand gradient on a soft tinted square.
 class const GradientIconTile({super.key, required final IconData icon, final double size = 44})
     extends StatelessWidget {
   @override
@@ -17,13 +17,13 @@ class const GradientIconTile({super.key, required final IconData icon, final dou
           begin: .topLeft,
           end: .bottomRight,
           colors: [
-            for (final color in AppGradients.auroraColors) color.withValues(alpha: context.isDark ? 0.22 : 0.14),
+            for (final color in AppGradients.brandColors) color.withValues(alpha: context.isDark ? 0.22 : 0.14),
           ],
         ),
         border: .all(color: colors.primary.withValues(alpha: 0.25)),
       ),
       child: ShaderMask(
-        shaderCallback: AppGradients.aurora.createShader,
+        shaderCallback: AppGradients.brand.createShader,
         child: Icon(icon, size: size * 0.5, color: Colors.white, fill: 1),
       ),
     );

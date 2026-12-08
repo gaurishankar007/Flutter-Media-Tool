@@ -8,7 +8,7 @@ import 'package:media_tool/ui/core/themes/app_spacing.dart';
 import 'package:media_tool/ui/core/themes/theme.dart';
 import 'package:media_tool/ui/core/ui/base/media/media_thumbnail.dart';
 
-/// The photos of a post, selectable. Selected tiles get an Aurora ring and a
+/// The photos of a post, selectable. Selected tiles get a brand ring and a
 /// numbered check. Sizes itself to its content (sits inside a scroll view).
 class const PhotoGrid({
   super.key,
@@ -42,7 +42,7 @@ class const PhotoGrid({
               curve: AppMotion.standard,
               padding: const .all(2.5),
               decoration: BoxDecoration(
-                gradient: isSelected ? AppGradients.aurora : null,
+                gradient: isSelected ? AppGradients.brand : null,
                 color: isSelected ? null : colors.outline,
                 borderRadius: AppRadius.mdAll,
               ),
@@ -68,7 +68,7 @@ class const PhotoGrid({
                       height: 22,
                       alignment: .center,
                       decoration: BoxDecoration(
-                        gradient: isSelected ? AppGradients.aurora : null,
+                        gradient: isSelected ? AppGradients.brand : null,
                         color: isSelected ? null : MediaColors.overlaySoft,
                         shape: .circle,
                         border: .all(color: Colors.white, width: 1.5),

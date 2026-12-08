@@ -1,11 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Gradients. Aurora marks the one primary action on a screen, progress and
-/// the active tab, never a full background. See docs/design/design_system.md#brand-gradient-aurora.
+/// Gradients. The brand gradient (Royal: royal blue into purple) marks the one
+/// primary action on a screen, progress and the active tab, never a full
+/// background. See docs/design/design_system.md#brand-gradient-royal.
 abstract final class AppGradients {
-  static const auroraColors = [Color(0xFF6A4CF5), Color(0xFFB44CF0), Color(0xFFFF4D8D)];
+  static const brandColors = [Color(0xFF2563EB), Color(0xFF5B4CEC), Color(0xFF7C3AED)];
 
-  static const aurora = LinearGradient(begin: .topLeft, end: .bottomRight, colors: auroraColors);
+  static const brand = LinearGradient(begin: .topLeft, end: .bottomRight, colors: brandColors);
 
   static const instagram = LinearGradient(
     begin: .bottomLeft,

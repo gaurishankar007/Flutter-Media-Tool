@@ -4,7 +4,7 @@ import 'package:media_tool/ui/core/themes/app_motion.dart';
 import 'package:media_tool/ui/core/themes/app_spacing.dart';
 import 'package:media_tool/ui/core/themes/theme.dart';
 
-/// The one primary action on a screen, filled with the Aurora gradient.
+/// The one primary action on a screen, filled with the brand gradient.
 /// Disabled when [onPressed] is null.
 class const GradientButton({
   super.key,
@@ -35,7 +35,7 @@ class const GradientButton({
         curve: AppMotion.standard,
         height: height,
         decoration: BoxDecoration(
-          gradient: enabled ? AppGradients.aurora : null,
+          gradient: enabled ? AppGradients.brand : null,
           color: enabled ? null : colors.surfaceRaised,
           borderRadius: AppRadius.mdAll,
           boxShadow: enabled

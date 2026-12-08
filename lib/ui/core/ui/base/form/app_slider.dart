@@ -3,7 +3,7 @@ import 'package:media_tool/ui/core/themes/app_gradients.dart';
 import 'package:media_tool/ui/core/themes/app_spacing.dart';
 import 'package:media_tool/ui/core/themes/theme.dart';
 
-/// A labelled slider with its current value on the right and an Aurora
+/// A labelled slider with its current value on the right and a brand
 /// active track (compression quality, target resolution).
 class const AppSlider({
   super.key,
@@ -30,7 +30,7 @@ class const AppSlider({
         SliderTheme(
           data: SliderThemeData(
             trackHeight: 6,
-            trackShape: const _AuroraTrackShape(),
+            trackShape: const _BrandTrackShape(),
             inactiveTrackColor: colors.surfaceRaised,
             thumbColor: colors.onPrimary,
             overlayColor: colors.primary.withValues(alpha: 0.16),
@@ -45,8 +45,8 @@ class const AppSlider({
   }
 }
 
-/// Rounded track: Aurora gradient up to the thumb, inactive colour after it.
-final class const _AuroraTrackShape() extends SliderTrackShape with BaseSliderTrackShape {
+/// Rounded track: brand gradient up to the thumb, inactive colour after it.
+final class const _BrandTrackShape() extends SliderTrackShape with BaseSliderTrackShape {
   @override
   void paint(
     PaintingContext context,
@@ -73,7 +73,7 @@ final class const _AuroraTrackShape() extends SliderTrackShape with BaseSliderTr
     if (active.width > 0) {
       context.canvas.drawRRect(
         RRect.fromRectAndRadius(active, radius),
-        Paint()..shader = AppGradients.aurora.createShader(rect),
+        Paint()..shader = AppGradients.brand.createShader(rect),
       );
     }
   }
