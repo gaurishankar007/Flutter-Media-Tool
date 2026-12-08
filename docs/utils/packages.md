@@ -18,7 +18,8 @@
 | `file_picker` | Import from Files and from Photos (media picker), cookies.txt import, the Save to Files dialog on macOS, Windows and Linux |
 | `gal` | Save to Photos / gallery (Android, iOS, macOS, Windows; Linux copies the file itself) |
 | `share_plus` | Share sheet |
-| `permission_handler` | Android notification permission for the download foreground service |
+| `flutter_local_notifications` | Finished / failed job notifications and the notification permission (Android 13+, iOS, macOS) |
+| `wakelock_plus` | Keeps the screen on while a job runs |
 | `video_player` | Preview playback and the Library viewer (no Linux implementation) |
 | `video_player_win` | The Windows `video_player` implementation (Media Foundation), registered automatically |
 | `ffi` | `calloc` and UTF-16 strings for the Win32 calls (Windows system monitor and speed tests) |

@@ -42,10 +42,11 @@ abstract class MediaEngineEventsApi {
 
 Downloads keep going when the app is in the background or the screen is off.
 
-- A **foreground service** (`DownloadService`, type `dataSync`) runs while any job is active. Its one notification shows the active job's title and percent (indeterminate while unknown) and a **Cancel** action.
-- Dart drives it through Pigeon `lib/config/pigeon/background_work_api.dart`: `BackgroundWorkHostApi.update(work)` starts the service or updates the notification, `stop()` ends it; `BackgroundWorkFlutterApi.cancelRequested(jobId)` sends the notification's Cancel back to Dart. `DownloadQueueNotifier` calls `BackgroundWorkRepository.update` on every state change and stops it when the queue is idle.
-- On iOS and macOS `NoopBackgroundWorkService` stands in.
-- `POST_NOTIFICATIONS` is requested (`permission_handler`) when a download is added on Android 13+. If it's denied, downloads still run; only the notification is hidden.
+- A **foreground service** (`DownloadService`) runs while any job (download, conversion or tool) is active: type `dataSync` while a download is active, else `mediaProcessing` (Android 15+, `FOREGROUND_SERVICE_MEDIA_PROCESSING`). Its one notification (channel "Running jobs") shows the active job's title, status, percent (indeterminate while unknown), "+N more" and a **Cancel** action.
+- Dart drives it through Pigeon `lib/config/pigeon/background_work_api.dart`: `BackgroundWorkHostApi.update(work)` starts the service or updates the notification, `stop()` ends it; `BackgroundWorkFlutterApi.cancelRequested(jobId)` sends the notification's Cancel back to Dart. The download, convert and tool notifiers call `BackgroundWorkRepository.report` on every progress change; the repository stops the service when nothing is active. See [Download](../features/download.md#running-in-the-background).
+- On iOS and the desktops `NoopBackgroundWorkService` stands in.
+- `POST_NOTIFICATIONS` is requested (`flutter_local_notifications`) when a job starts on Android 13+. If it's denied, jobs still run; only the notifications are hidden.
+- `flutter_local_notifications` needs core library desugaring (`desugar_jdk_libs` in `android/app/build.gradle.kts`).
 - Android 15+ limits `dataSync` services per day; on `onTimeout` the service stops itself.
 - Swiping the app away from Recents (`DownloadService.onTaskRemoved`) or backing out of it (`MainActivity.onDestroy` while finishing) stops every yt-dlp and ffmpeg process (`engine/ChildProcesses.kt`) and the service. Leaving with Home keeps downloads running. See [Media Engine](media_engine.md#when-the-app-closes).
 

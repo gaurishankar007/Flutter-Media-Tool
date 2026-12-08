@@ -72,6 +72,8 @@ The source's own format is left out. MP4 / MOV remux (`-c copy`) when the video 
 
 `ConvertMediaUseCase` runs the job: `ConvertRepository.run` (ffmpeg or image encoder) → `save` (move into `downloads/`, thumbnail, Library row) → `done`, clearing `work/<jobId>/` at the end. Video/audio jobs wait for the shared `FfmpegSlot`, so a download's iPhone re-encode and a conversion never run together. The result's Save to Photos / Files show a toast but no "remove from app?" prompt.
 
+A video output shorter than the source (see the length check in [Media Engine](../engine/media_engine.md)) tries the next encoder, else fails with `EngineMessages.convertEndedEarly`. The job reports to `BackgroundWorkRepository` like downloads do: the screen stays on, the Android notification shows it with Cancel, and a notification follows when it ends with the app in the background (see [Download](download.md#running-in-the-background)).
+
 ## Deferred (later stage)
 
 - Exact target-size two-pass video compression (v1 has single-pass "about N MB").

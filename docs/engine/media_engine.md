@@ -80,6 +80,7 @@ URL
 ```
 
 - There is no `--print after_move:filepath`. When yt-dlp exits successfully, `MediaRepositoryImpl` lists `work/<jobId>/`: `thumb.*` is the thumbnail and the **largest** other file (skipping `.part` / `.ytdl`) is the media. Dart then renames it from the title (`FilenameUtils`) and moves it into `downloads/` when it adds the Library row.
+- **Length check.** `OutputLengthCheck` (`lib/data/repositories/helpers/`) reads the output's duration (`ffmpeg -i`, `FfmpegInfoParser`) and compares it with the expected one: the link's duration for downloads, the input's for the iPhone re-encode and conversions. Shorter than `expected - max(3 s, 2%)` counts as cut off. A cut-off download fails with `EngineMessages.downloadEndedEarly`; a cut-off ffmpeg output tries the next encoder in the list and, if none is left, fails with `EngineMessages.convertEndedEarly`. Unknown lengths are never treated as short.
 - **Cookies, per site:** the site's own imported `cookies/<site>.txt` wins (`--cookies`). Without one, on the desktops only, the Settings browser choice adds `--cookies-from-browser safari|chrome|firefox`, and only when that browser is offered on this OS (`CookieBrowser.availableOn`: all three on macOS, Chrome and Firefox on Linux, Firefox on Windows). Cookies are never passed for other sites.
 - **The desktops** prefix every yt-dlp call with `--ffmpeg-location <bin>` and, when `deno` is bundled, `--js-runtimes deno:<bin>/deno` (see [Desktop Engine](desktop_engine.md#running)).
 

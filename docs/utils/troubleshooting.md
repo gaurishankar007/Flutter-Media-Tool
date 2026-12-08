@@ -20,5 +20,6 @@ Known problems and their fixes. Add to this as they come up.
 | Linux: videos don't play in the app | There is no `video_player` for Linux | Expected: Share or Save the file and play it in another app. |
 | Windows / Linux: re-encoding is slow | Only `libx264` (CPU) is used there | Expected. Pick a quality that remuxes, or turn iPhone-compatible off. |
 | iOS: build fails on missing frameworks | `ios/Frameworks/` not fetched | Run `ios/scripts/fetch_engine.sh`, then build again. |
-| iOS: long download stops in the background | iOS gives ~30 s in the background (no foreground service like Android) | Keep the app open; tap **Retry**. |
+| iOS: long download stops in the background | iOS gives ~30 s in the background (no foreground service like Android) | Keep the app open (the screen stays on while a job runs); tap **Retry**. |
+| "The download stopped before the end of the video" / "Converting stopped before the end" | The file came out shorter than the video, usually because iOS stopped encoding in the background | Keep the app open and try again. |
 | Download shows "The app was closed during this download" | The app was killed (or swiped away) while the job ran | Tap **Retry**. |

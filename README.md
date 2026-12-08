@@ -71,7 +71,8 @@ Get the latest version from the **[Releases page](https://github.com/gaurishanka
 | Turn a TikTok slideshow into a video | "Save as video" builds an MP4 from the slides and their music |
 | Watch before downloading | Preview the thumbnail, title, uploader and duration, and play the video in the app before downloading |
 | Play the files on an iPhone | iPhone-compatible output (HEVC or H.264 + AAC in MP4) is on by default |
-| Keep downloading in the background | Android runs downloads in a foreground service with a progress notification and a Cancel button |
+| Keep downloading in the background | Android runs downloads, conversions and tools in a foreground service with a progress notification and a Cancel button; the screen stays on while a job runs |
+| Know when a job ends | A notification tells you when a download, conversion or tool finishes or fails while the app is in the background |
 | Manage your downloads | Use the **Library**: search, filter, sort, view or play, then Save to Photos, Save to Files, save many (or the whole Library) to a folder, Share or Delete |
 | Convert a file | Video ↔ MP4 / MKV / WebM / MOV, video → MP3 / M4A, image ↔ JPG / PNG / WebP / HEIC |
 | Shrink a file | Video: quality presets, a max resolution or "aim for about N MB". Image: resize, set quality, strip metadata |

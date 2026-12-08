@@ -76,6 +76,10 @@ The engine adds roughly 285 MB to the app.
 
 There's no foreground service on iOS (`NoopBackgroundWorkService`). iOS gives an app roughly 30 seconds after it goes to the background. Each job (download or ffmpeg) asks for that time with `beginBackgroundTask`; if it runs out, the job is cancelled and reported as failed ("iOS stopped the job in the background"), so the user can retry. Long background downloads would need `URLSession` background transfers, which yt-dlp can't use; not planned.
 
+- While any job runs the **screen is kept on** (`ScreenAwakeService`), so a long download isn't cut by auto-lock.
+- VideoToolbox can't encode in the background: ffmpeg then closes a **shorter file and still exits 0**. Every download and ffmpeg output is checked against the expected length (`OutputLengthCheck`), so a cut-off file fails instead of reaching the Library (see [Media Engine](media_engine.md)).
+- A finished or failed job posts a local notification (`JobNotificationService`) when the app isn't in front. There's no live progress notification on iOS.
+
 ## Encoder
 
 The encoder list comes from FFmpegKit's `-encoders`; `hevc_videotoolbox` (hardware) is the first choice for iPhone-compatible re-encodes, then `h264_videotoolbox`, then `libx264`. See [ffmpeg Recipes](ffmpeg_recipes.md#encoder-choice).

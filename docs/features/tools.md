@@ -22,7 +22,7 @@ The Tools tab (tab 3) is a hub of small one-job tools that run on the device: PD
 `ToolsScreen` (`ToolsRoute`, tab `tools`) shows:
 
 1. A **Convert & compress** card (`SourceTile`), which pushes `ConvertRoute` (`/tools/convert`).
-2. One `ToolSection` for each `ToolCategory` (**PDF**, **GIF & video**, **Image**), each a list of tool cards. Tapping a card pushes `ToolRoute(tool:)` (`/tools/tool`).
+2. One `ToolSection` for each `ToolCategory`, in the order **GIF & video**, **Image**, **PDF**. Each is a grid of `ToolGridTile`s (icon + title, the description as a tooltip): as many columns as fit at 104 px each, between 3 and 6. Tapping a tile pushes `ToolRoute(tool:)` (`/tools/tool`).
 
 ```text
 tools/
@@ -40,7 +40,7 @@ tools/
   views/
     tools/
       tools_screen.dart
-      widgets/ tool_section.dart
+      widgets/ tool_section.dart, tool_grid_tile.dart
     tool/
       tool_screen.dart
       widgets/ tool_source_tiles.dart, tool_library_picker.dart, tool_source_list.dart, source_row.dart,
@@ -97,7 +97,7 @@ Input types (`ToolInput.extensions`):
    - `ToolSourceList` shows the picks as `SourceRow`s. Tools that take several files can reorder them (`ReorderableListView`, `onReorderItem`), remove one, add more, or **Clear all**. Single-file tools have a close (✕) button that clears the pick.
    - `ToolOptions` then shows the tool's own options.
    - `OptionNote` shows a problem the user can fix: a locked PDF, bad ranges, a part too short, no pages left, or nothing changed.
-3. **Run.** The pinned `ToolStartButton` shows the tool's label ("Make PDF", "Merge", "Make GIF"…) and is enabled only when the options make a request. `ToolJobPanel` then shows a `JobCard` with "Waiting for another conversion to finish…" (ffmpeg tools wait for the slot), percent, ETA and **Cancel**. After a failure or a cancel it shows **Try again**.
+3. **Run.** The pinned `ToolStartButton` shows the tool's label ("Make PDF", "Merge", "Make GIF"…) and is enabled only when the options make a request. `ToolJobPanel` then shows a `JobCard` with "Waiting for another conversion to finish…" (ffmpeg tools wait for the slot), percent, ETA and **Cancel**. After a failure or a cancel it shows **Try again**. While it runs the screen stays on, Android shows it in the ongoing notification (with Cancel), and a notification follows when it ends with the app in the background (see [Download](download.md#running-in-the-background)).
 4. **Result.** `ToolResultSection` shows the result thumbnails (up to a few), the file count, and the size before → after (all sources → all results). A toast says "Done and added to your Library". The pinned `ToolResultActions` has:
    - **Open**: the viewer for one item, or the [post page](library.md#post-page) for several;
    - **Share**: every result;

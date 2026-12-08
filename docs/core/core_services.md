@@ -61,7 +61,9 @@ All in `lib/data/services/platform/`, each behind an interface. Per-platform imp
 | `ImageConvertService` | Converter images: output formats this platform can write, decoded size, convert/resize/strip metadata | `flutter_image_compress`, `dart:ui`; ffmpeg on Windows and Linux (`FfmpegImageConvertService`: JPG, PNG, WebP) |
 | `PdfService` | Tools and the PDF viewer: page count / password check, page sizes, render pages to PNG, images → PDF pages, JPEG pages → PDF, assemble pages from several PDFs, unlock. Throws pdfrx's `PdfException`s. See [Tools](../features/tools.md#pdf-tools). | `pdfrx` (PDFium), `pdf` |
 | `AppInfoService` | App version `1.0.0 (1)` for About | `package_info_plus` |
-| `BackgroundWorkService` | Android: the `dataSync` foreground service + notification with Cancel (Pigeon `background_work_api.dart`). iOS and the desktops: no-op. | Pigeon / `permission_handler` |
+| `BackgroundWorkService` | Android: the foreground service (`dataSync`, or `mediaProcessing` when only conversions or tools run) + its progress notification with Cancel (Pigeon `background_work_api.dart`). iOS and the desktops: no-op. | Pigeon |
+| `JobNotificationService` | One notification per finished or failed job (download, conversion, tool), only while the app isn't in front; asks for the notification permission | `flutter_local_notifications` |
+| `ScreenAwakeService` | Keeps the screen on while any job runs | `wakelock_plus` |
 | `SystemMonitorService` | RAM / CPU / GPU / network samples, storage, battery and hardware facts for the System tab | Pigeon `system_monitor_api.dart` (Android, iOS, macOS); Win32 through `dart:ffi` plus one PowerShell query (Windows); `/proc`, `/sys`, `df`, `lsblk`, `lspci` (Linux). See [System](../features/system.md) |
 | `SpeedTestService` | RAM and storage speed tests for the System tab, at native speed in a background isolate | `dart:ffi` (libc; kernel32 + ntdll on Windows), see [System](../features/system.md#speed-tests) |
 
@@ -75,7 +77,7 @@ Asked only at the moment they're needed; there's no separate permission service.
 | --- | --- | --- | --- | --- |
 | Save to Photos | Photos (`NSPhotoLibraryAddUsageDescription` / `NSPhotoLibraryUsageDescription`), requested by `GalleryService` through `gal` | None on Android 10+; `WRITE_EXTERNAL_STORAGE` (maxSdk 29) on 9 and lower | Same as iOS | None |
 | Import from Photos / Files | None (system picker) | None (system picker) | None | None |
-| Download notifications | — | `POST_NOTIFICATIONS` (Android 13+), requested by `AndroidBackgroundWorkService` via `permission_handler` when a download starts | — | — |
+| Job notifications | Notifications, requested by `JobNotificationService` when a job starts | `POST_NOTIFICATIONS` (Android 13+), requested the same way | Same as iOS | None |
 
 A denied Photos permission comes back as a `GalException` and is shown with `LibraryMessages.photosAccessDenied` (see [Error Handling](error_handling.md#translators)).
 

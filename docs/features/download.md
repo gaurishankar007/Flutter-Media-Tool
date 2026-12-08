@@ -133,11 +133,15 @@ The Library's **Save to Photos / Save to Files** with the "remove from app?" pro
 - Jobs are saved to the `download_job` table on every stage change (not every percent), so the list survives a restart. Jobs that were queued or running when the app was killed come back as failed ("interrupted") with Retry.
 - Closing the app stops everything it started (lookups, downloads, conversions) on every platform; see [Media Engine](../engine/media_engine.md#when-the-app-closes).
 
-## Running in the Background (Android)
+## Running in the Background
 
-`DownloadQueueNotifier` keeps `BackgroundWorkRepository` in step with the queue (`listenSelf`): while anything is queued or running, Android runs `DownloadService`, a `dataSync` foreground service whose notification shows the oldest running job's title and percent (indeterminate when unknown) and a **Cancel** action. Cancel comes back through Pigeon (`BackgroundWorkFlutterApi.cancelRequested`) to `cancel(id)`. The service stops when the queue is empty. `POST_NOTIFICATIONS` is requested on the first enqueue (Android 13+); downloads run even if it's denied.
+Every job kind reports to `BackgroundWorkRepository.report(ActivityJob)` (`ActivityKind.download | convert | tool`) on each progress change: `DownloadQueueNotifier` for each download, `ConvertJobNotifier` and `ToolJobNotifier` for theirs. The repository keeps the set of active jobs and:
 
-Pigeon input: `lib/config/pigeon/background_work_api.dart` (Kotlin in `android/.../background/`). iOS and macOS use `NoopBackgroundWorkService`. See [Android Engine](../engine/android_engine.md#running-in-the-background).
+- **Keeps the screen on** (`ScreenAwakeService`, `wakelock_plus`) while any job is active, on every platform. On iOS this is what keeps a long job alive: a locked phone suspends the app.
+- **Android:** runs `DownloadService`, a foreground service whose notification shows the oldest running job (else the oldest queued one): its status ("Downloading", "Converting", "Saving"…), percent (indeterminate when unknown), "+N more" and a **Cancel** action. The type is `dataSync` while a download is active, else `mediaProcessing` on Android 15+. Cancel comes back through Pigeon (`BackgroundWorkFlutterApi.cancelRequested`); each notifier cancels the job if the id is its own. The service stops when nothing is active.
+- **Result notifications:** when a job finishes or fails while the app isn't in front, `JobNotificationService` (`flutter_local_notifications`) posts one notification ("Download finished" + title, or the failure reason) on every platform. Cancelled jobs post nothing. The permission is asked when a job starts; jobs run even if it's denied.
+
+Pigeon input: `lib/config/pigeon/background_work_api.dart` (Kotlin in `android/.../background/`). iOS and the desktops use `NoopBackgroundWorkService`. See [Android Engine](../engine/android_engine.md#running-in-the-background).
 
 ## DownloadMediaUseCase
 

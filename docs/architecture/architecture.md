@@ -51,7 +51,8 @@ lib/
 │       ├── local/           # LibraryLocalService, JobLocalService, SettingsLocalService, CookiesLocalService, ErrorLogLocalService, AppFilesLocalService
 │       ├── platform/        # media_engine/ (Android + desktop engines, builders, parsers, FfmpegSlot), file_export/, background_work/,
 │       │                    # system_monitor/, speed_test/, GalleryService, ShareService, FilePickerService, MediaPickerService,
-│       │                    # ImageService, ImageConvertService, PdfService (pdfrx + pdf), AppInfoService
+│       │                    # ImageService, ImageConvertService, PdfService (pdfrx + pdf), AppInfoService,
+│       │                    # notifications/ (JobNotificationService), ScreenAwakeService
 │       └── remote/          # SiteHttpClient, extractors/ (Instagram, TikTok, Facebook, Threads, X), MediaFileDownloader, EngineReleaseService
 ├── domain/
 │   ├── models/              # Site, MediaInfo, VideoOption, DownloadRequest, DownloadJob, JobProgress, LibraryItem, ConvertRequest, ToolRequest, ToolEvent, AppSettings, SystemSample, SystemProfile, DeviceHardware, DeviceStorage, BatteryStatus, SpeedTestResult, ...
