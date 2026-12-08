@@ -1,4 +1,13 @@
-- YouTube playlists and channels: paste a playlist or channel link to see every video, grouped by length (under 1 min up to over 4 h), with Shorts and past live streams in their own groups. Pick groups or single videos, see the total length and an estimated size, choose a maximum quality or MP3, and each video downloads as its own job.
-- Save to folder: in the Library, select items (or Select all for the whole Library) and copy them into a folder you pick; each post gets its own subfolder. Post pages have Save all to folder, and Select to save, share or delete only some items.
-- Closing the app now stops every download, conversion and lookup it started (Android, macOS, Windows, Linux).
-- Playlist and channel videos are re-encoded for iPhone only when the downloaded codec needs it.
+## What's new
+
+- New look: a blue-to-purple "Royal" theme (no more pink), in dark and light mode.
+- New app icon: a stack of video, photo and audio cards with a download card in front, sharper at every size.
+- Notifications for every download, conversion and tool: you're told when a job finishes or fails while the app is in the background.
+- Android: conversions and tools also run in the background notification, with a Cancel button.
+- The screen stays on while a job is running, so long downloads aren't cut off by auto-lock.
+- Tools tab is now a grid, with PDF tools last.
+- RAM and storage speed tests give steadier results from run to run.
+
+## Fixes
+
+- Downloads or conversions that stop early (for example when iOS stops the app in the background) now show as failed with a Retry, instead of saving a shortened video to the Library.
