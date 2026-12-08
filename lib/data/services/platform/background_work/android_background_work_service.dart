@@ -4,11 +4,8 @@ import 'package:injectable/injectable.dart';
 import 'package:media_tool/config/injector/platform_env.dart';
 import 'package:media_tool/core/clients/platform/background_work_api.g.dart';
 import 'package:media_tool/data/services/platform/background_work/background_work_service.dart';
-import 'package:media_tool/domain/models/background_activity.dart';
-import 'package:permission_handler/permission_handler.dart';
 
-/// `DownloadService` (a `dataSync` foreground service) through Pigeon
-/// (Kotlin: `background/`).
+/// `DownloadService` (a foreground service) through Pigeon (Kotlin: `background/`).
 @LazySingleton(as: BackgroundWorkService, env: [PlatformEnv.android])
 final class AndroidBackgroundWorkService implements BackgroundWorkService, BackgroundWorkFlutterApi {
   new() {
@@ -25,18 +22,14 @@ final class AndroidBackgroundWorkService implements BackgroundWorkService, Backg
   void cancelRequested(String jobId) => _cancelRequests.add(jobId);
 
   @override
-  Future<void> requestNotificationPermission() async {
-    // Denied is fine: downloads still run, only the notification is hidden.
-    await Permission.notification.request();
-  }
-
-  @override
-  Future<void> show(BackgroundActivity activity) => _api.update(
+  Future<void> show(OngoingWork work) => _api.update(
     BackgroundWorkMsg(
-      jobId: activity.jobId,
-      title: activity.title,
-      percent: activity.percent,
-      activeCount: activity.activeCount,
+      jobId: work.jobId,
+      title: work.title,
+      status: work.status,
+      percent: work.percent,
+      activeCount: work.activeCount,
+      hasDownload: work.hasDownload,
     ),
   );
 

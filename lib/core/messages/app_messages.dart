@@ -34,7 +34,33 @@ library;
 ///     downloadList, addedMany, …).
 /// 16: added Save to folder strings (LibraryMessages.saveToFolder, savedToFolder, saveAllToFolder) and
 ///     DownloadMessages.estimatedSize (playlist / channel size estimate).
-const kMessagesVersion = 16;
+/// 17: added EngineMessages.downloadEndedEarly / convertEndedEarly (files cut short) and
+///     NotificationMessages (job notifications).
+const kMessagesVersion = 17;
+
+/// System notifications for running and finished jobs.
+abstract final class NotificationMessages {
+  /// The ongoing notification's status line (Android).
+  static const waiting = 'Waiting';
+  static const downloading = 'Downloading';
+  static const converting = 'Converting';
+  static const working = 'Working';
+  static const saving = 'Saving';
+
+  /// Sent when a job ends while the app isn't on screen. The body is the job's title.
+  static const downloadDone = 'Download finished';
+  static const downloadFailed = 'Download failed';
+  static const convertDone = 'Conversion finished';
+  static const convertFailed = 'Conversion failed';
+  static String toolDone(String tool) => '$tool finished';
+  static String toolFailed(String tool) => '$tool failed';
+  static String failedBody(String title, String reason) => '$title: $reason';
+
+  /// Notification channel and click action names (Android, Linux).
+  static const resultsChannel = 'Finished jobs';
+  static const resultsChannelBody = 'When a download, conversion or tool finishes or fails';
+  static const open = 'Open';
+}
 
 abstract final class CommonMessages {
   /// Fallback for any failure without a clearer message.
@@ -294,6 +320,11 @@ abstract final class EngineMessages {
   static const network = 'Couldn’t reach the site. Check your internet connection and try again.';
   static const convertFailed = 'Converting the video failed. Try again, or turn off iPhone-compatible.';
   static const failed = 'The download failed. Try again; if it keeps failing, the site may have changed.';
+
+  /// 17: a finished file shorter than the video (cut off, e.g. when the app left the screen).
+  static const downloadEndedEarly = 'The download stopped before the end of the video. Try again.';
+  static const convertEndedEarly =
+      'Converting stopped before the end of the video. Keep the app open while it converts, then try again.';
 
   /// Engine init failed.
   static const initFailed = 'The download engine couldn’t start.';

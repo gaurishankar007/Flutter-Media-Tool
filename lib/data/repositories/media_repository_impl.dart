@@ -11,6 +11,7 @@ import 'package:media_tool/data/models/mappers/media_info_mapper.dart';
 import 'package:media_tool/data/models/mappers/media_list_mapper.dart';
 import 'package:media_tool/data/models/responses/media_list_dto.dart';
 import 'package:media_tool/data/models/responses/probe_response_dto.dart';
+import 'package:media_tool/data/repositories/helpers/output_length_check.dart';
 import 'package:media_tool/data/services/local/cookies_local_service.dart';
 import 'package:media_tool/data/services/platform/media_engine/builders/ffmpeg_command_builder.dart';
 import 'package:media_tool/data/services/platform/media_engine/builders/yt_dlp_args_builder.dart';
@@ -41,6 +42,7 @@ final class MediaRepositoryImpl({
   required final SettingsRepository _settings,
   required final EngineReleaseService _releases,
   required final FfmpegSlot _slot,
+  required final OutputLengthCheck _lengthCheck,
 }) implements MediaRepository {
   /// Video codecs the iPhone Photos app plays.
   static const _iphoneCodecs = {'h264', 'hevc'};
@@ -128,7 +130,7 @@ final class MediaRepositoryImpl({
             yield DownloadProgressed(progress);
           }
         case EngineDone():
-          yield await _finished(workDir);
+          yield await _finished(job, workDir);
         case EngineFailed(:final output):
           yield DownloadFailed(EngineErrors.messageFor(output));
         case EngineCancelled():
@@ -156,6 +158,7 @@ final class MediaRepositoryImpl({
           ),
       ],
       output: output,
+      expectedSeconds: await _lengthCheck.durationOf(job.id, inputPath),
       onLine: (text) => parser.parseFfmpeg(text, step: .convertingForIphone),
     );
   }
@@ -187,12 +190,14 @@ final class MediaRepositoryImpl({
     required ProcessingStep step,
     required List<List<String>> commands,
     required String output,
+    double? expectedSeconds,
     JobProgress? Function(String line)? onLine,
   }) async* {
     yield DownloadProgressed(JobProgress(stage: .processing, step: step));
     final release = await _slot.acquire();
     try {
       var lastError = '';
+      commands:
       for (final args in commands) {
         await for (final event in _engine.ffmpeg(jobId, args)) {
           switch (event) {
@@ -201,6 +206,11 @@ final class MediaRepositoryImpl({
                 yield DownloadProgressed(progress);
               }
             case EngineDone():
+              // A hardware encoder stopped mid-way still "succeeds"; the next encoder tries again.
+              if (await _lengthCheck.isShort(jobId, output, expectedSeconds)) {
+                lastError = EngineMessages.convertEndedEarly;
+                continue commands;
+              }
               yield DownloadFinished(mediaPath: output);
               return;
             case EngineFailed(:final output):
@@ -211,7 +221,11 @@ final class MediaRepositoryImpl({
           }
         }
       }
-      yield DownloadFailed(lastError.isEmpty ? EngineMessages.convertFailed : EngineErrors.messageFor(lastError));
+      yield DownloadFailed(switch (lastError) {
+        '' => EngineMessages.convertFailed,
+        EngineMessages.convertEndedEarly => EngineMessages.convertEndedEarly,
+        _ => EngineErrors.messageFor(lastError),
+      });
     } finally {
       release();
     }
@@ -295,8 +309,9 @@ final class MediaRepositoryImpl({
     return false;
   }
 
-  /// Finds the downloaded file: the biggest file that isn't the thumbnail or a partial.
-  Future<DownloadEvent> _finished(String workDir) async {
+  /// Finds the downloaded file: the biggest file that isn't the thumbnail or
+  /// a partial. Fails when it's clearly shorter than the probe said.
+  Future<DownloadEvent> _finished(DownloadJob job, String workDir) async {
     final files = await _files.listFiles(workDir);
     String? thumbnail;
     String? media;
@@ -316,8 +331,12 @@ final class MediaRepositoryImpl({
         mediaSize = size;
       }
     }
-    return media == null
-        ? const DownloadFailed(EngineMessages.failed)
-        : DownloadFinished(mediaPath: media, thumbnailPath: thumbnail);
+    if (media == null) {
+      return const DownloadFailed(EngineMessages.failed);
+    }
+    if (await _lengthCheck.isShort(job.id, media, job.request.durationSeconds?.toDouble())) {
+      return const DownloadFailed(EngineMessages.downloadEndedEarly);
+    }
+    return DownloadFinished(mediaPath: media, thumbnailPath: thumbnail);
   }
 }

@@ -15,9 +15,10 @@ import androidx.core.app.ServiceCompat
 import com.gss.mediatool.engine.ChildProcesses
 
 /**
- * Foreground service (`dataSync`) that keeps the process alive while
- * downloads run, with one notification: the active job's title, percent and
- * a Cancel action. Dart starts, updates and stops it through
+ * Foreground service that keeps the process alive while downloads,
+ * conversions or tools run (`dataSync` with a download, else
+ * `mediaProcessing` on Android 15+), with one notification: the active job's
+ * title, status, percent and a Cancel action. Dart starts, updates and stops it through
  * [BackgroundWork]. See docs/engine/android_engine.md#running-in-the-background.
  */
 class DownloadService : Service() {
@@ -37,7 +38,7 @@ class DownloadService : Service() {
                     this,
                     NOTIFICATION_ID,
                     buildNotification(this, work),
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0,
+                    serviceType(work),
                 )
                 running = true
             }
@@ -59,7 +60,7 @@ class DownloadService : Service() {
         super.onDestroy()
     }
 
-    // The system stops dataSync services after their daily limit (Android 15+).
+    // The system stops dataSync / mediaProcessing services after their daily limit (Android 15+).
     override fun onTimeout(startId: Int, fgsType: Int) {
         stopSelf()
     }
@@ -87,19 +88,25 @@ class DownloadService : Service() {
             manager.notify(NOTIFICATION_ID, buildNotification(context, work))
         }
 
+        private fun serviceType(work: BackgroundWorkMsg): Int = when {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM && !work.hasDownload ->
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+            else -> 0
+        }
+
         private fun ensureChannel(context: Context) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
                 return
             }
             val manager = context.getSystemService(NotificationManager::class.java) ?: return
-            if (manager.getNotificationChannel(CHANNEL_ID) == null) {
-                manager.createNotificationChannel(
-                    NotificationChannel(CHANNEL_ID, "Downloads", NotificationManager.IMPORTANCE_LOW).apply {
-                        description = "Progress of running downloads"
-                        setShowBadge(false)
-                    },
-                )
-            }
+            // Creating it again only renames it (it used to cover downloads alone).
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL_ID, "Running jobs", NotificationManager.IMPORTANCE_LOW).apply {
+                    description = "Progress of downloads, conversions and tools"
+                    setShowBadge(false)
+                },
+            )
         }
 
         private fun buildNotification(context: Context, work: BackgroundWorkMsg): Notification {
@@ -115,13 +122,14 @@ class DownloadService : Service() {
             val percent = work.percent?.toInt()
             val others = (work.activeCount - 1).toInt()
             val text = listOfNotNull(
+                work.status,
                 percent?.let { "$it%" },
                 if (others > 0) "+$others more" else null,
             ).joinToString(" · ")
             return NotificationCompat.Builder(context, CHANNEL_ID)
-                .setSmallIcon(android.R.drawable.stat_sys_download)
+                .setSmallIcon(if (work.hasDownload) android.R.drawable.stat_sys_download else android.R.drawable.stat_notify_sync)
                 .setContentTitle(work.title)
-                .setContentText(text.ifEmpty { "Downloading…" })
+                .setContentText(text)
                 .setProgress(100, percent ?: 0, percent == null)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)

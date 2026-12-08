@@ -29,6 +29,8 @@ import 'package:media_tool/data/repositories/helpers/local_media_reader.dart'
     as _i4;
 import 'package:media_tool/data/repositories/helpers/media_tool_runner.dart'
     as _i420;
+import 'package:media_tool/data/repositories/helpers/output_length_check.dart'
+    as _i128;
 import 'package:media_tool/data/repositories/helpers/pdf_tool_runner.dart'
     as _i33;
 import 'package:media_tool/data/repositories/job_repository_impl.dart' as _i727;
@@ -90,7 +92,11 @@ import 'package:media_tool/data/services/platform/media_engine/media_engine.dart
     as _i11;
 import 'package:media_tool/data/services/platform/media_picker_service.dart'
     as _i1017;
+import 'package:media_tool/data/services/platform/notifications/job_notification_service.dart'
+    as _i743;
 import 'package:media_tool/data/services/platform/pdf_service.dart' as _i948;
+import 'package:media_tool/data/services/platform/screen_awake_service.dart'
+    as _i991;
 import 'package:media_tool/data/services/platform/share_service.dart' as _i316;
 import 'package:media_tool/data/services/platform/speed_test/speed_test_service.dart'
     as _i808;
@@ -160,6 +166,12 @@ extension GetItInjectableX on _i174.GetIt {
     final gh = _i526.GetItHelper(this, environment, environmentFilter);
     gh.singleton<_i1027.AppDirectories>(() => _i1027.AppDirectories());
     gh.lazySingleton<_i847.FfmpegSlot>(() => _i847.FfmpegSlot());
+    gh.lazySingleton<_i743.JobNotificationService>(
+      () => _i743.JobNotificationService(),
+    );
+    gh.lazySingleton<_i991.ScreenAwakeService>(
+      () => _i991.ScreenAwakeService(),
+    );
     gh.lazySingleton<_i948.PdfService>(() => _i948.PdfServiceImpl());
     gh.lazySingleton<_i338.SystemMonitorService>(
       () => _i868.WindowsSystemMonitorService(
@@ -318,6 +330,14 @@ extension GetItInjectableX on _i174.GetIt {
         errorHandler: gh<_i166.ErrorHandler>(),
       ),
     );
+    gh.lazySingleton<_i305.BackgroundWorkRepository>(
+      () => _i384.BackgroundWorkRepositoryImpl(
+        service: gh<_i495.BackgroundWorkService>(),
+        notifications: gh<_i743.JobNotificationService>(),
+        screen: gh<_i991.ScreenAwakeService>(),
+        errorHandler: gh<_i166.ErrorHandler>(),
+      ),
+    );
     gh.lazySingleton<_i609.CookiesRepository>(
       () => _i814.CookiesRepositoryImpl(
         localService: gh<_i149.CookiesLocalService>(),
@@ -339,26 +359,6 @@ extension GetItInjectableX on _i174.GetIt {
         errorHandler: gh<_i166.ErrorHandler>(),
       ),
     );
-    gh.lazySingleton<_i377.ConvertRepository>(
-      () => _i789.ConvertRepositoryImpl(
-        engine: gh<_i11.MediaEngine>(),
-        slot: gh<_i847.FfmpegSlot>(),
-        reader: gh<_i4.LocalMediaReader>(),
-        images: gh<_i990.ImageConvertService>(),
-        thumbnails: gh<_i879.ImageService>(),
-        picker: gh<_i1017.MediaPickerService>(),
-        library: gh<_i202.LibraryLocalService>(),
-        directories: gh<_i1027.AppDirectories>(),
-        files: gh<_i600.FileService>(),
-        errorHandler: gh<_i166.ErrorHandler>(),
-      ),
-    );
-    gh.lazySingleton<_i305.BackgroundWorkRepository>(
-      () => _i384.BackgroundWorkRepositoryImpl(
-        service: gh<_i495.BackgroundWorkService>(),
-        errorHandler: gh<_i166.ErrorHandler>(),
-      ),
-    );
     gh.lazySingleton<_i33.PdfToolRunner>(
       () => _i33.PdfToolRunner(
         pdf: gh<_i948.PdfService>(),
@@ -368,6 +368,9 @@ extension GetItInjectableX on _i174.GetIt {
         files: gh<_i600.FileService>(),
         errorHandler: gh<_i166.ErrorHandler>(),
       ),
+    );
+    gh.lazySingleton<_i128.OutputLengthCheck>(
+      () => _i128.OutputLengthCheck(engine: gh<_i11.MediaEngine>()),
     );
     gh.lazySingleton<_i984.FacebookPhotoExtractor>(
       () => _i984.FacebookPhotoExtractor(http: gh<_i191.SiteHttpClient>()),
@@ -389,17 +392,6 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i883.MediaFileDownloader>(
       () => _i883.MediaFileDownloader(http: gh<_i191.SiteHttpClient>()),
-    );
-    gh.lazySingleton<_i413.MediaRepository>(
-      () => _i156.MediaRepositoryImpl(
-        engine: gh<_i11.MediaEngine>(),
-        directories: gh<_i1027.AppDirectories>(),
-        files: gh<_i600.FileService>(),
-        cookies: gh<_i149.CookiesLocalService>(),
-        settings: gh<_i684.SettingsRepository>(),
-        releases: gh<_i759.EngineReleaseService>(),
-        slot: gh<_i847.FfmpegSlot>(),
-      ),
     );
     gh.lazySingleton<_i420.MediaToolRunner>(
       () => _i420.MediaToolRunner(
@@ -448,11 +440,35 @@ extension GetItInjectableX on _i174.GetIt {
         youtube: gh<_i687.YouTubePostExtractor>(),
       ),
     );
-    gh.factory<_i966.ConvertMediaUseCase>(
-      () => _i966.ConvertMediaUseCase(convert: gh<_i377.ConvertRepository>()),
+    gh.lazySingleton<_i377.ConvertRepository>(
+      () => _i789.ConvertRepositoryImpl(
+        engine: gh<_i11.MediaEngine>(),
+        slot: gh<_i847.FfmpegSlot>(),
+        reader: gh<_i4.LocalMediaReader>(),
+        lengthCheck: gh<_i128.OutputLengthCheck>(),
+        images: gh<_i990.ImageConvertService>(),
+        thumbnails: gh<_i879.ImageService>(),
+        picker: gh<_i1017.MediaPickerService>(),
+        library: gh<_i202.LibraryLocalService>(),
+        directories: gh<_i1027.AppDirectories>(),
+        files: gh<_i600.FileService>(),
+        errorHandler: gh<_i166.ErrorHandler>(),
+      ),
     );
     gh.factory<_i237.RunToolUseCase>(
       () => _i237.RunToolUseCase(tools: gh<_i114.ToolRepository>()),
+    );
+    gh.lazySingleton<_i413.MediaRepository>(
+      () => _i156.MediaRepositoryImpl(
+        engine: gh<_i11.MediaEngine>(),
+        directories: gh<_i1027.AppDirectories>(),
+        files: gh<_i600.FileService>(),
+        cookies: gh<_i149.CookiesLocalService>(),
+        settings: gh<_i684.SettingsRepository>(),
+        releases: gh<_i759.EngineReleaseService>(),
+        slot: gh<_i847.FfmpegSlot>(),
+        lengthCheck: gh<_i128.OutputLengthCheck>(),
+      ),
     );
     gh.lazySingleton<_i665.PostRepository>(
       () => _i1059.PostRepositoryImpl(
@@ -470,6 +486,9 @@ extension GetItInjectableX on _i174.GetIt {
         media: gh<_i413.MediaRepository>(),
         posts: gh<_i665.PostRepository>(),
       ),
+    );
+    gh.factory<_i966.ConvertMediaUseCase>(
+      () => _i966.ConvertMediaUseCase(convert: gh<_i377.ConvertRepository>()),
     );
     gh.factory<_i1046.DownloadMediaUseCase>(
       () => _i1046.DownloadMediaUseCase(

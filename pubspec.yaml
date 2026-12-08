@@ -19,6 +19,7 @@ dependencies:
     sdk: flutter
   flutter_hooks: ^0.21.4
   flutter_image_compress: ^2.5.1
+  flutter_local_notifications: ^23.0.4
   flutter_sliding_toast: ^1.8.0
   gal: ^3.0.1
   get_it: ^9.3.0
@@ -33,11 +34,11 @@ dependencies:
   path_provider: ^2.1.6
   pdf: ^3.13.1
   pdfrx: ^3.2.0
-  permission_handler: ^13.0.2
   share_plus: ^13.3.1
   uuid: ^4.6.0
   video_player: ^2.14.1
   video_player_win: ^3.3.2
+  wakelock_plus: ^1.8.2
 
 dev_dependencies:
   auto_route_generator: ^10.6.0

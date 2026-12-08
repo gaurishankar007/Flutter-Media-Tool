@@ -4,11 +4,13 @@ import 'package:get_it/get_it.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:media_tool/core/data/states/data_state.dart';
 import 'package:media_tool/core/messages/app_messages.dart';
+import 'package:media_tool/domain/models/activity_job.dart';
 import 'package:media_tool/domain/models/convert_request.dart';
 import 'package:media_tool/domain/models/job_progress.dart';
 import 'package:media_tool/domain/models/job_stage.dart';
 import 'package:media_tool/domain/models/library_item.dart';
 import 'package:media_tool/domain/models/save_result.dart';
+import 'package:media_tool/domain/repositories/background_work_repository.dart';
 import 'package:media_tool/domain/repositories/library_repository.dart';
 import 'package:media_tool/domain/use_cases/convert_media_use_case.dart';
 import 'package:media_tool/ui/core/providers/base/base_notifier.dart';
@@ -21,6 +23,7 @@ part 'convert_job_state.dart';
 class ConvertJobNotifier extends BaseNotifier<ConvertJobState> {
   late final ConvertMediaUseCase _convert;
   late final LibraryRepository _library;
+  late final BackgroundWorkRepository _background;
   StreamSubscription<JobProgress>? _subscription;
 
   /// Ids in the Library's latest emission; `null` until the first one.
@@ -30,10 +33,20 @@ class ConvertJobNotifier extends BaseNotifier<ConvertJobState> {
   ConvertJobState build() {
     _convert = GetIt.I<ConvertMediaUseCase>();
     _library = GetIt.I<LibraryRepository>();
+    _background = GetIt.I<BackgroundWorkRepository>();
     final libraryItems = _library.watchItems().listen(_onLibraryItems);
+    final cancelRequests = _background.cancelRequests.listen(_onCancelRequest);
+    // Keeps the screen awake, the ongoing notification current and notifies the result.
+    listenSelf((previous, next) {
+      if ((next.jobId, next.request, next.progress) case (final id?, final request?, final progress?)
+          when progress != previous?.progress) {
+        _background.report(ActivityJob(id: id, kind: .convert, title: request.source.title, progress: progress));
+      }
+    });
     ref.onDispose(() {
       _subscription?.cancel();
       libraryItems.cancel();
+      cancelRequests.cancel();
     });
     return const ConvertJobState();
   }
@@ -42,6 +55,8 @@ class ConvertJobNotifier extends BaseNotifier<ConvertJobState> {
     if (state.isActive) {
       return;
     }
+    // The notifications need it; the job runs either way.
+    _background.requestNotificationPermission();
     final jobId = const Uuid().v4();
     state = ConvertJobState(
       jobId: jobId,
@@ -65,6 +80,13 @@ class ConvertJobNotifier extends BaseNotifier<ConvertJobState> {
     _subscription = null;
     state = state.copyWith(progress: const JobProgress(stage: .cancelled));
   });
+
+  /// The ongoing notification's Cancel (Android).
+  void _onCancelRequest(String jobId) {
+    if (jobId == state.jobId) {
+      cancel();
+    }
+  }
 
   /// Forgets a finished job (Done, Try again).
   void reset() {

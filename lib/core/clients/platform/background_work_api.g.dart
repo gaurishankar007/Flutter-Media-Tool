@@ -107,11 +107,13 @@ int _deepHash(Object? value) {
 }
 
 
-/// What the download notification shows.
+/// What the ongoing notification shows: the first running job.
 class BackgroundWorkMsg {
   BackgroundWorkMsg({
     required this.jobId,
     required this.title,
+    required this.status,
+    required this.hasDownload,
     this.percent,
     required this.activeCount,
   });
@@ -120,6 +122,13 @@ class BackgroundWorkMsg {
   String jobId;
 
   String title;
+
+  /// What the job is doing ("Downloading", "Converting for iPhone", "Making GIF").
+  String status;
+
+  /// A download is among the jobs (dataSync service type), else only
+  /// conversions and tools (mediaProcessing on Android 15+).
+  bool hasDownload;
 
   /// Null while the percentage is unknown (indeterminate bar).
   int? percent;
@@ -131,6 +140,8 @@ class BackgroundWorkMsg {
     return <Object?>[
       jobId,
       title,
+      status,
+      hasDownload,
       percent,
       activeCount,
     ];
@@ -144,8 +155,10 @@ class BackgroundWorkMsg {
     return BackgroundWorkMsg(
       jobId: result[0]! as String,
       title: result[1]! as String,
-      percent: result[2] as int?,
-      activeCount: result[3]! as int,
+      status: result[2]! as String,
+      hasDownload: result[3]! as bool,
+      percent: result[4] as int?,
+      activeCount: result[5]! as int,
     );
   }
 
@@ -158,7 +171,7 @@ class BackgroundWorkMsg {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(jobId, other.jobId) && _deepEquals(title, other.title) && _deepEquals(percent, other.percent) && _deepEquals(activeCount, other.activeCount);
+    return _deepEquals(jobId, other.jobId) && _deepEquals(title, other.title) && _deepEquals(status, other.status) && _deepEquals(hasDownload, other.hasDownload) && _deepEquals(percent, other.percent) && _deepEquals(activeCount, other.activeCount);
   }
 
   @override
@@ -167,7 +180,7 @@ class BackgroundWorkMsg {
 
   @override
   String toString() {
-    return 'BackgroundWorkMsg(jobId: $jobId, title: $title, percent: $percent, activeCount: $activeCount)';
+    return 'BackgroundWorkMsg(jobId: $jobId, title: $title, status: $status, hasDownload: $hasDownload, percent: $percent, activeCount: $activeCount)';
   }
 }
 
@@ -198,8 +211,8 @@ class _PigeonCodec extends StandardMessageCodec {
   }
 }
 
-/// Android's foreground service that keeps downloads running in the
-/// background. See docs/engine/android_engine.md#running-in-the-background.
+/// Android's foreground service that keeps downloads, conversions and tools
+/// running in the background. See docs/engine/android_engine.md#running-in-the-background.
 class BackgroundWorkHostApi {
   /// Constructor for [BackgroundWorkHostApi]. The [binaryMessenger] named argument is
   /// available for dependency injection. If it is left null, the default

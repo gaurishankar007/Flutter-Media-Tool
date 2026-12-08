@@ -4,7 +4,7 @@ import 'package:get_it/get_it.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:media_tool/core/data/states/data_state.dart';
 import 'package:media_tool/core/messages/app_messages.dart';
-import 'package:media_tool/domain/models/background_activity.dart';
+import 'package:media_tool/domain/models/activity_job.dart';
 import 'package:media_tool/domain/models/download_job.dart';
 import 'package:media_tool/domain/models/download_request.dart';
 import 'package:media_tool/domain/models/job_progress.dart';
@@ -41,12 +41,9 @@ class DownloadQueueNotifier extends BaseNotifier<DownloadQueueState> {
     _background = GetIt.I<BackgroundWorkRepository>();
     final cancelRequests = _background.cancelRequests.listen(cancel);
     final libraryItems = _library.watchItems().listen(_onLibraryItems);
-    // Keeps the background service and its notification in step with the queue.
-    listenSelf((_, next) => _background.update(_activityOf(next)));
     ref.onDispose(() {
       cancelRequests.cancel();
       libraryItems.cancel();
-      _background.update(null);
       for (final subscription in _running.values) {
         subscription.cancel();
       }
@@ -75,9 +72,12 @@ class DownloadQueueNotifier extends BaseNotifier<DownloadQueueState> {
       jobs: [...jobs.reversed, ...state.jobs],
       message: SuccessMessage(jobs.length == 1 ? DownloadMessages.added : DownloadMessages.addedMany(jobs.length)),
     );
-    // Android 13+: the progress notification needs it; downloads run either way.
+    // The notifications need it; downloads run either way.
     _background.requestNotificationPermission();
-    jobs.forEach(_persist);
+    for (final job in jobs) {
+      _persist(job);
+      _report(job);
+    }
     _schedule();
   });
 
@@ -227,22 +227,6 @@ class DownloadQueueNotifier extends BaseNotifier<DownloadQueueState> {
         );
   }
 
-  /// The notification's content: the oldest running job, else the next queued one.
-  static BackgroundActivity? _activityOf(DownloadQueueState state) {
-    final active = state.inProgress.reversed.toList();
-    if (active.isEmpty) {
-      return null;
-    }
-    final job = active.firstWhere((job) => job.stage != .queued, orElse: () => active.first);
-    final fraction = job.stage == .downloading ? job.progress.fraction : null;
-    return BackgroundActivity(
-      jobId: job.id,
-      title: job.request.title,
-      percent: fraction == null ? null : (fraction * 100).round(),
-      activeCount: active.length,
-    );
-  }
-
   DownloadJob? _job(String id) => state.jobs.where((job) => job.id == id).firstOrNull;
 
   void _update(DownloadJob job, {bool persist = true, StateMessage? message}) {
@@ -256,7 +240,12 @@ class DownloadQueueNotifier extends BaseNotifier<DownloadQueueState> {
     if (persist) {
       _persist(job);
     }
+    _report(job);
   }
+
+  /// Keeps the screen awake, the ongoing notification current and notifies the result.
+  void _report(DownloadJob job) =>
+      _background.report(ActivityJob(id: job.id, kind: .download, title: job.request.title, progress: job.progress));
 
   void _persist(DownloadJob job) => _jobs.save(job);
 

@@ -7,6 +7,7 @@ import 'package:media_tool/core/services/file_service.dart';
 import 'package:media_tool/core/types/types.dart';
 import 'package:media_tool/core/utils/filename_utils.dart';
 import 'package:media_tool/data/repositories/helpers/local_media_reader.dart';
+import 'package:media_tool/data/repositories/helpers/output_length_check.dart';
 import 'package:media_tool/data/services/local/library_local_service.dart';
 import 'package:media_tool/data/services/platform/image_convert_service.dart';
 import 'package:media_tool/data/services/platform/image_service.dart';
@@ -32,6 +33,7 @@ final class ConvertRepositoryImpl({
   required final MediaEngine _engine,
   required final FfmpegSlot _slot,
   required final LocalMediaReader _reader,
+  required final OutputLengthCheck _lengthCheck,
   required final ImageConvertService _images,
   required final ImageService _thumbnails,
   required final MediaPickerService _picker,
@@ -114,6 +116,7 @@ final class ConvertRepositoryImpl({
       yield const DownloadProgressed(JobProgress(stage: .processing));
       var lastError = '';
       // Each command is a fallback for the one before (hardware encoders fail on some devices).
+      commands:
       for (final args in _commands(request, output)) {
         final parser = FfmpegProgressParser(durationSeconds: request.source.durationSeconds);
         await for (final event in _engine.ffmpeg(jobId, args)) {
@@ -123,6 +126,11 @@ final class ConvertRepositoryImpl({
                 yield DownloadProgressed(progress);
               }
             case EngineDone():
+              // A hardware encoder stopped mid-way still "succeeds"; the next command tries again.
+              if (await _lengthCheck.isShort(jobId, output, request.source.durationSeconds)) {
+                lastError = EngineMessages.convertEndedEarly;
+                continue commands;
+              }
               final thumbnail = request.format.kind == .video
                   ? await _reader.videoThumbnail(
                       jobId,
@@ -306,6 +314,9 @@ final class ConvertRepositoryImpl({
     yield DownloadFinished(mediaPath: output, thumbnailPath: hasThumbnail ? thumbnail : null);
   }
 
-  static String _messageFor(String output) =>
-      output.contains('No space left') ? CommonMessages.noSpace : ConvertMessages.failed;
+  static String _messageFor(String output) => switch (output) {
+    EngineMessages.convertEndedEarly => output,
+    _ when output.contains('No space left') => CommonMessages.noSpace,
+    _ => ConvertMessages.failed,
+  };
 }

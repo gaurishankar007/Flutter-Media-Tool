@@ -202,7 +202,7 @@ class FlutterError (
 ) : RuntimeException()
 
 /**
- * What the download notification shows.
+ * What the ongoing notification shows: the first running job.
  *
  * Generated class from Pigeon that represents data sent in messages.
  */
@@ -210,6 +210,13 @@ data class BackgroundWorkMsg (
   /** The job the notification's Cancel action stops. */
   val jobId: String,
   val title: String,
+  /** What the job is doing ("Downloading", "Converting for iPhone", "Making GIF"). */
+  val status: String,
+  /**
+   * A download is among the jobs (dataSync service type), else only
+   * conversions and tools (mediaProcessing on Android 15+).
+   */
+  val hasDownload: Boolean,
   /** Null while the percentage is unknown (indeterminate bar). */
   val percent: Long? = null,
   /** Jobs running or waiting. */
@@ -220,15 +227,19 @@ data class BackgroundWorkMsg (
     fun fromList(pigeonVar_list: List<Any?>): BackgroundWorkMsg {
       val jobId = pigeonVar_list[0] as String
       val title = pigeonVar_list[1] as String
-      val percent = pigeonVar_list[2] as Long?
-      val activeCount = pigeonVar_list[3] as Long
-      return BackgroundWorkMsg(jobId, title, percent, activeCount)
+      val status = pigeonVar_list[2] as String
+      val hasDownload = pigeonVar_list[3] as Boolean
+      val percent = pigeonVar_list[4] as Long?
+      val activeCount = pigeonVar_list[5] as Long
+      return BackgroundWorkMsg(jobId, title, status, hasDownload, percent, activeCount)
     }
   }
   fun toList(): List<Any?> {
     return listOf(
       jobId,
       title,
+      status,
+      hasDownload,
       percent,
       activeCount,
     )
@@ -241,19 +252,21 @@ data class BackgroundWorkMsg (
       return true
     }
     val other = other as BackgroundWorkMsg
-    return BackgroundWorkApiPigeonUtils.deepEquals(this.jobId, other.jobId) && BackgroundWorkApiPigeonUtils.deepEquals(this.title, other.title) && BackgroundWorkApiPigeonUtils.deepEquals(this.percent, other.percent) && BackgroundWorkApiPigeonUtils.deepEquals(this.activeCount, other.activeCount)
+    return BackgroundWorkApiPigeonUtils.deepEquals(this.jobId, other.jobId) && BackgroundWorkApiPigeonUtils.deepEquals(this.title, other.title) && BackgroundWorkApiPigeonUtils.deepEquals(this.status, other.status) && BackgroundWorkApiPigeonUtils.deepEquals(this.hasDownload, other.hasDownload) && BackgroundWorkApiPigeonUtils.deepEquals(this.percent, other.percent) && BackgroundWorkApiPigeonUtils.deepEquals(this.activeCount, other.activeCount)
   }
 
   override fun hashCode(): Int {
     var result = javaClass.hashCode()
     result = 31 * result + BackgroundWorkApiPigeonUtils.deepHash(this.jobId)
     result = 31 * result + BackgroundWorkApiPigeonUtils.deepHash(this.title)
+    result = 31 * result + BackgroundWorkApiPigeonUtils.deepHash(this.status)
+    result = 31 * result + BackgroundWorkApiPigeonUtils.deepHash(this.hasDownload)
     result = 31 * result + BackgroundWorkApiPigeonUtils.deepHash(this.percent)
     result = 31 * result + BackgroundWorkApiPigeonUtils.deepHash(this.activeCount)
     return result
   }
   override fun toString(): String {
-    return "BackgroundWorkMsg(jobId=$jobId, title=$title, percent=$percent, activeCount=$activeCount)"
+    return "BackgroundWorkMsg(jobId=$jobId, title=$title, status=$status, hasDownload=$hasDownload, percent=$percent, activeCount=$activeCount)"
   }
 }
 private open class BackgroundWorkApiPigeonCodec : StandardMessageCodec() {
@@ -279,8 +292,8 @@ private open class BackgroundWorkApiPigeonCodec : StandardMessageCodec() {
 }
 
 /**
- * Android's foreground service that keeps downloads running in the
- * background. See docs/engine/android_engine.md#running-in-the-background.
+ * Android's foreground service that keeps downloads, conversions and tools
+ * running in the background. See docs/engine/android_engine.md#running-in-the-background.
  *
  * Generated interface from Pigeon that represents a handler of messages from Flutter.
  */

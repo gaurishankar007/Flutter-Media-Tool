@@ -13,8 +13,9 @@ typedef RawSpeed = ({double read, double write, double? copy});
 /// through `dart:ffi` (memset, memchr, memcpy, open/read/write) so they run at
 /// native speed even in debug builds, and they bypass the system cache:
 /// `F_NOCACHE` on iOS/macOS, `posix_fadvise(DONTNEED)` after `fsync` on
-/// Android and Linux, unbuffered write-through handles on Windows. Each runs
-/// in its own isolate. Methods throw; the repository calls them inside `ErrorHandler`.
+/// Android and Linux, unbuffered write-through handles on Windows. RAM keeps
+/// the best of several timed trials, storage the median of several runs, so
+/// repeated tests agree. Each runs in its own isolate. Methods throw; the repository calls them inside `ErrorHandler`.
 abstract interface class SpeedTestService {
   /// Fills, scans and copies a [bytes]-sized block of RAM.
   Future<RawSpeed> memory(int bytes);
@@ -32,10 +33,24 @@ final class SpeedTestServiceImpl implements SpeedTestService {
   Future<RawSpeed> storage(String path, int bytes) => Isolate.run(() => _storageTest(path, bytes));
 }
 
-/// Each RAM pass repeats until this much time has passed, so short passes still time well.
-const _minPassMicros = 250000;
+/// RAM: each trial repeats its operation for at least this long, so the timer's
+/// resolution and the call overhead don't matter.
+const _minTrialMicros = 200000;
+
+/// RAM trials per operation, after one warm-up that's thrown away (it lets the
+/// CPU reach full clock speed). The best trial counts: anything that disturbs
+/// a run (another app, an interrupt) only ever makes it slower.
+const _memoryTrials = 5;
+
+/// Storage runs: write + read of the whole file each; the median counts, so
+/// one run hit by background disk work or a full write cache doesn't skew it.
+const _storageRuns = 3;
+
 const _storageChunk = 4 * 1024 * 1024;
 const _pageAlignment = 16384;
+
+/// Each 4 KB block gets its own stamp, so a drive that skips identical blocks can't cheat.
+const _blockBytes = 4096;
 
 RawSpeed _memoryTest(int bytes) {
   final libc = _NativeIo();
@@ -46,19 +61,30 @@ RawSpeed _memoryTest(int bytes) {
     libc
       ..memset(source, 0, bytes)
       ..memset(target, 0, bytes);
-    double throughput(void Function(int pass) run) {
-      final watch = Stopwatch()..start();
-      var passes = 0;
-      while (watch.elapsedMicroseconds < _minPassMicros) {
-        run(passes++);
+    var pass = 0;
+    double best(void Function() run) {
+      var fastest = 0.0;
+      for (var trial = 0; trial <= _memoryTrials; trial++) {
+        final watch = Stopwatch()..start();
+        var passes = 0;
+        while (watch.elapsedMicroseconds < _minTrialMicros) {
+          run();
+          passes++;
+        }
+        final speed = bytes * passes / (watch.elapsedMicroseconds / Duration.microsecondsPerSecond);
+        // Trial 0 is the warm-up.
+        if (trial > 0) {
+          fastest = max(fastest, speed);
+        }
       }
-      return bytes * passes / (watch.elapsedMicroseconds / Duration.microsecondsPerSecond);
+      return fastest;
     }
 
-    final write = throughput((pass) => libc.memset(source, pass & 0x7f, bytes));
+    // Values stay below 0x80, so the read test's 0xff is never found.
+    final write = best(() => libc.memset(source, pass++ & 0x7f, bytes));
     // Searching for a byte that isn't there reads the whole block.
-    final read = throughput((_) => libc.memchr(source, 0xff, bytes));
-    final copy = throughput((_) => libc.memcpy(target, source, bytes));
+    final read = best(() => libc.memchr(source, 0xff, bytes));
+    final copy = best(() => libc.memcpy(target, source, bytes));
     return (read: read, write: write, copy: copy);
   } finally {
     libc
@@ -79,44 +105,58 @@ RawSpeed _storageTest(String path, int bytes) {
       words[i] = random.nextInt(1 << 32);
     }
     final chunks = bytes ~/ _storageChunk;
-
-    var watch = Stopwatch()..start();
-    var fd = libc.open(path, libc.writeFlags);
-    try {
-      for (var i = 0; i < chunks; i++) {
-        libc.writeAll(fd, chunk, _storageChunk);
-      }
-      libc
-        ..flush(fd)
-        ..dropCache(fd);
-    } finally {
-      libc.close(fd);
-    }
-    final writeSeconds = watch.elapsedMicroseconds / Duration.microsecondsPerSecond;
-
-    fd = libc.open(path, libc.readFlags);
-    try {
-      libc.dropCache(fd);
-      watch = Stopwatch()..start();
-      var total = 0;
-      while (total < chunks * _storageChunk) {
-        final read = libc.read(fd, chunk, _storageChunk);
-        if (read <= 0) {
-          break;
+    final size = chunks * _storageChunk;
+    final writes = <double>[];
+    final reads = <double>[];
+    var stamp = 0;
+    for (var run = 0; run < _storageRuns; run++) {
+      final watch = Stopwatch()..start();
+      var fd = libc.open(path, libc.writeFlags);
+      try {
+        for (var i = 0; i < chunks; i++) {
+          for (var block = 0; block < words.length; block += _blockBytes ~/ 4) {
+            words[block] = stamp++;
+          }
+          libc.writeAll(fd, chunk, _storageChunk);
         }
-        total += read;
+        libc
+          ..flush(fd)
+          ..dropCache(fd);
+      } finally {
+        libc.close(fd);
       }
-      final readSeconds = watch.elapsedMicroseconds / Duration.microsecondsPerSecond;
-      return (read: total / readSeconds, write: chunks * _storageChunk / writeSeconds, copy: null);
-    } finally {
-      libc.close(fd);
+      writes.add(size / (watch.elapsedMicroseconds / Duration.microsecondsPerSecond));
+
+      fd = libc.open(path, libc.readFlags);
+      try {
+        libc.dropCache(fd);
+        watch.reset();
+        var total = 0;
+        while (total < size) {
+          final read = libc.read(fd, chunk, _storageChunk);
+          if (read <= 0) {
+            break;
+          }
+          total += read;
+        }
+        reads.add(total / (watch.elapsedMicroseconds / Duration.microsecondsPerSecond));
+      } finally {
+        libc.close(fd);
+      }
     }
+    return (read: _median(reads), write: _median(writes), copy: null);
   } finally {
     libc.release(chunk);
     if (file.existsSync()) {
       file.deleteSync();
     }
   }
+}
+
+double _median(List<double> values) {
+  final sorted = [...values]..sort();
+  final middle = sorted.length ~/ 2;
+  return sorted.length.isOdd ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
 /// The native calls the tests need: libc on Android, iOS, macOS and Linux,

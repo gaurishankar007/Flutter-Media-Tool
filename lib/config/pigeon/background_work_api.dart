@@ -10,13 +10,27 @@ import 'package:pigeon/pigeon.dart';
     kotlinOptions: KotlinOptions(package: 'com.gss.mediatool.background'),
   ),
 )
-/// What the download notification shows.
+/// What the ongoing notification shows: the first running job.
 class BackgroundWorkMsg {
-  BackgroundWorkMsg({required this.jobId, required this.title, required this.activeCount, this.percent});
+  BackgroundWorkMsg({
+    required this.jobId,
+    required this.title,
+    required this.status,
+    required this.activeCount,
+    required this.hasDownload,
+    this.percent,
+  });
 
   /// The job the notification's Cancel action stops.
   String jobId;
   String title;
+
+  /// What the job is doing ("Downloading", "Converting for iPhone", "Making GIF").
+  String status;
+
+  /// A download is among the jobs (dataSync service type), else only
+  /// conversions and tools (mediaProcessing on Android 15+).
+  bool hasDownload;
 
   /// Null while the percentage is unknown (indeterminate bar).
   int? percent;
@@ -25,8 +39,8 @@ class BackgroundWorkMsg {
   int activeCount;
 }
 
-/// Android's foreground service that keeps downloads running in the
-/// background. See docs/engine/android_engine.md#running-in-the-background.
+/// Android's foreground service that keeps downloads, conversions and tools
+/// running in the background. See docs/engine/android_engine.md#running-in-the-background.
 @HostApi()
 abstract class BackgroundWorkHostApi {
   /// Starts the service, or updates its notification when it's running.
