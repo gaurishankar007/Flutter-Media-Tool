@@ -261,7 +261,7 @@ dart run build_runner build
 dart run pigeon --input lib/config/pigeon/media_engine_api.dart     # same for file_export_api, background_work_api, system_monitor_api
 flutter analyze                                                      # must be clean
 ```
-After changing the app icon or splash images in `assets/icon/`: `dart run flutter_launcher_icons` and `dart run flutter_native_splash:create`.
+After changing the app icon or splash: `python3 tool/icon_gen.py sources assets/icon`, `dart run flutter_launcher_icons`, `dart run flutter_native_splash:create`, then `python3 tool/icon_gen.py platforms .` (see [Development](docs/architecture/development.md#app-icon-and-splash)).
 
 ## How it works
 

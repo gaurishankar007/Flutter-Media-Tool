@@ -23,19 +23,21 @@ The look is a **dark-first media app**, in the style of Spotify, Linear and Arc:
 
 1. **Paste and go.** The download screen opens ready to paste. One tap on **Paste** reads the clipboard, detects the site and opens the preview. Nothing else is needed for the common case.
 2. **Content first.** Thumbnails are big, with rounded corners and no borders. Text sits under or over them, never boxed in.
-3. **One accent.** The Aurora gradient marks the one primary action on a screen (Download, Convert, Save), progress and the active tab. Everything else is neutral.
+3. **One accent.** The brand gradient marks the one primary action on a screen (Download, Convert, Save), progress and the active tab. Everything else is neutral.
 4. **Calm progress.** Progress is a thin gradient bar with numbers (percent, speed, ETA) in tabular figures, so digits don't jump while they change.
 5. **Undoable, or asked.** Removing a file always confirms; nothing destructive happens on a single tap.
 
 ## Colour
 
-### Brand gradient: "Aurora"
+### Brand gradient: "Royal"
+
+`AppGradients.brand` (stops in `AppGradients.brandColors`), top-left to bottom-right. No pink: royal blue into purple.
 
 | Stop | Hex | Use |
 | --- | --- | --- |
-| 0% | `#6A4CF5` (violet) | Start of every gradient; solid primary when a gradient doesn't fit |
-| 50% | `#B44CF0` (orchid) | Middle stop |
-| 100% | `#FF4D8D` (pink) | End stop |
+| 0% | `#2563EB` (royal blue) | Start of every gradient |
+| 50% | `#5B4CEC` (indigo) | Middle stop; also the solid `primary` (dark) when a gradient doesn't fit |
+| 100% | `#7C3AED` (purple) | End stop |
 
 Used for: primary buttons, progress bars, the active nav indicator, the selected quality chip, and a soft blurred glow (about 20% opacity) behind the download screen's header. Never as a full-screen background and never behind body text.
 
@@ -45,22 +47,22 @@ All colours come from `AppColors` (a `ThemeExtension`). Never write a hex value 
 
 | Token | Dark (default) | Light | Use |
 | --- | --- | --- | --- |
-| `background` | `#0B0B12` | `#F7F7FB` | Scaffold |
-| `surface` | `#14141F` | `#FFFFFF` | Cards, sheets |
-| `surfaceRaised` | `#1C1C2A` | `#F0F0F7` | Inputs, chips, nested cards |
-| `outline` | `#2A2A3C` | `#E2E2EC` | 1px borders, dividers |
-| `textPrimary` | `#F5F5FA` | `#0F0F1A` | Titles, body |
-| `textSecondary` | `#A1A1B5` | `#5B5B70` | Metadata (uploader, size, date) |
-| `textMuted` | `#6B6B80` | `#8E8EA3` | Placeholders, disabled |
-| `primary` | `#6A4CF5` | `#6A4CF5` | Solid fills with white text (5.3:1 contrast) |
-| `primaryText` | `#8B73FF` | `#5A3DE6` | Links, icons and accent text on the background |
+| `background` | `#0B0A16` | `#F7F7FC` | Scaffold |
+| `surface` | `#15132A` | `#FFFFFF` | Cards, sheets |
+| `surfaceRaised` | `#1E1B38` | `#EFEEF9` | Inputs, chips, nested cards |
+| `outline` | `#2E2A4C` | `#E0DFEE` | 1px borders, dividers |
+| `textPrimary` | `#F4F3FC` | `#0F0E1F` | Titles, body |
+| `textSecondary` | `#A6A2C4` | `#57557A` | Metadata (uploader, size, date) |
+| `textMuted` | `#6F6B90` | `#8C8AA8` | Placeholders, disabled |
+| `primary` | `#5B4CEC` | `#4F46E5` | Solid fills with white text (5.7:1 / 6.3:1 contrast) |
+| `primaryText` | `#9F8CFF` | `#4A35D6` | Links, icons and accent text on the background (7.2:1 / 7.1:1) |
 | `secondary` | `#22D3EE` | `#0891B2` | Secondary highlights: "processing" stage, info badges |
 | `success` | `#22C55E` | `#16A34A` | Completed, saved |
 | `warning` | `#F5A524` | `#D97706` | Needs cookies, engine update available |
 | `error` | `#F43F5E` | `#E11D48` | Failed, delete |
-| `scrim` | `#000000` at 60% | `#0F0F1A` at 40% | Behind sheets and dialogs |
+| `scrim` | `#000000` at 60% | `#0F0E1F` at 40% | Behind sheets and dialogs |
 
-Contrast is checked against WCAG AA: body text on `background` and `surface` is above 7:1 in both themes, `textSecondary` above 4.5:1, white on `primary` is 5.3:1. `#7C5CFF` was rejected for fills (4.3:1 with white text).
+Contrast is checked against WCAG AA: body text on `background` and `surface` is above 7:1 in both themes, `textSecondary` above 4.5:1, white on every gradient stop is above 5:1.
 
 ### Site colours
 
@@ -111,8 +113,8 @@ Material Symbols **Rounded**, weight 400, filled for the selected state, outline
 
 ## App Icon and Splash
 
-- **App icon:** a clay-style icon. Sources in `assets/icon/`: `app_icon.png` (iOS, Android legacy), `app_icon_background.png` + `app_icon_foreground.png` (Android adaptive, `adaptive_icon_foreground_inset: 0`), `app_icon_monochrome.png` (Android 13 themed icon), `app_icon_macos.png` (macOS, its own rounded image). Generated with `flutter_launcher_icons` (config in `pubspec.yaml`; iOS with `remove_alpha_ios`).
-- **Splash:** `flutter_native_splash` shows `assets/icon/splash.png` (Android 12+: `splash_android12.png`) on the `background` colour, `#F7F7FB` light / `#0B0B12` dark. Configured in `pubspec.yaml`, not generated yet.
+- **App icon:** a fanned stack of media cards (video, photo, audio) behind a white download card, on a dark blue-violet radial background, in the Royal colours. The stack fills about 73% of the icon's width (75% of the visible circle on Android). Drawn by `tool/icon_gen.py` (Pillow + numpy), which writes the sources and then redraws every platform size from the shapes, so small sizes stay sharp and the Windows `.ico` carries 16–256 px. Sources in `assets/icon/`: `app_icon.png` (iOS, Android legacy), `app_icon_background.png` + `app_icon_foreground.png` (Android adaptive, `adaptive_icon_foreground_inset: 0`), `app_icon_monochrome.png` (Android 13 themed icon), `app_icon_macos.png` (macOS, its own rounded image). Generated with `flutter_launcher_icons` (config in `pubspec.yaml`; iOS with `remove_alpha_ios`).
+- **Splash:** `flutter_native_splash` shows `assets/icon/splash.png` (Android 12+: `splash_android12.png`) on the `background` colour, `#F7F7FC` light / `#0B0A16` dark. Configured in `pubspec.yaml`.
 - Regenerate after changing anything in `assets/icon/`: see [Development](../architecture/development.md#app-icon-and-splash).
 
 ## Motion
@@ -157,8 +159,8 @@ All under `lib/ui/core/ui/base/<category>/`, plain props only (no providers), on
 | `sheets/` | `AppBottomSheet` (drag handle, `xl` radius, scrim, keyboard-aware; optional `bottomAction` pinned under the scrolling body), `ActionSheet` (list of icon + label actions) |
 | `dialog/` | `ConfirmDialog` (title, body, destructive variant), `SavedRemovePrompt` (the "Saved. Remove from app?" dialog with "Don't ask again") |
 | `states/` | `EmptyState` (icon + title + body + action), `ErrorState` (message + Retry), `ShimmerBox` (loading placeholder matching the final layout) |
-| `layout/` | `ScreenScrollView` (safe area, side padding by breakpoint, max content width, room for the floating nav; optional `bottomAction`), `PinnedActionBar` (holds the primary action at the bottom under the scrolling content, with a short fade above it), `ScreenHeader` (large title + subtitle), `ScreenBackButton` (pushed screens), `AuroraGlow` (header glow) |
-| `icons/` | `GradientIconTile` (Aurora-painted icon on a tinted square) |
+| `layout/` | `ScreenScrollView` (safe area, side padding by breakpoint, max content width, room for the floating nav; optional `bottomAction`), `PinnedActionBar` (holds the primary action at the bottom under the scrolling content, with a short fade above it), `ScreenHeader` (large title + subtitle), `ScreenBackButton` (pushed screens), `BrandGlow` (header glow) |
+| `icons/` | `GradientIconTile` (brand-gradient icon on a tinted square) |
 | `text/` | `SectionHeader` (section title + optional trailing widget) |
 
 **Pinned primary actions.** A screen's or sheet's main button (Download in the preview sheet, Convert, the media viewer's actions) never scrolls away: pass it as `bottomAction` to `ScreenScrollView` / `AppBottomSheet`, which wrap it in a `PinnedActionBar` above the nav bar or home indicator.
@@ -173,7 +175,7 @@ Messages use `ToastUtil` on top of `flutter_sliding_toast`, never a raw `SnackBa
 
 ```
 ┌──────────────────────────────────┐
-│  (soft Aurora glow)              │
+│  (soft brand glow, BrandGlow)    │
 │  Paste a link                    │  display
 │  YouTube · Facebook · Instagram… │  site badges row
 │ ┌──────────────────────────────┐ │
@@ -247,7 +249,7 @@ Cards for the metrics this device can report, in this order: network, battery, R
 ```
 lib/ui/core/themes/
   app_colors.dart        # AppColors ThemeExtension (dark + light)
-  app_gradients.dart     # Aurora + site gradients
+  app_gradients.dart     # brand (Royal) + site gradients
   app_typography.dart    # TextTheme + numeric style
   app_spacing.dart       # spacing + radius tokens
   app_motion.dart        # durations + curves

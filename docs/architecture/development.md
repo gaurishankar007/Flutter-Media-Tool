@@ -54,11 +54,13 @@ Run `build_runner` after adding or changing any route, injectable class or drift
 Sources live in `assets/icon/`; the `flutter_launcher_icons` and `flutter_native_splash` configs are in `pubspec.yaml` (both are dev dependencies). See [Design System](../design/design_system.md#app-icon-and-splash).
 
 ```bash
-dart run flutter_launcher_icons          # Android (adaptive + monochrome), iOS, macOS, Windows (app_icon.ico) icons
-dart run flutter_native_splash:create    # native splash (Android incl. 12+, iOS); not generated yet
+python3 tool/icon_gen.py sources assets/icon   # draw the icon and splash sources (needs Pillow + numpy)
+dart run flutter_launcher_icons                # Android (adaptive + monochrome), iOS, macOS, Windows icons
+dart run flutter_native_splash:create          # native splash (Android incl. 12+, iOS)
+python3 tool/icon_gen.py platforms .           # redraw every generated icon at its own size
 ```
 
-Run the first after changing any icon image, the second after changing the splash images or colours. Both overwrite generated platform files (mipmaps / drawables, `AppIcon.appiconset`, launch screens), so commit their output.
+The icon's shapes and colours live in `tool/icon_gen.py`. `flutter_launcher_icons` shrinks one 1024 px image with an averaging filter, which softens small sizes; the last step overwrites its output with icons drawn at each size, and a multi-size Windows `.ico`. Run the splash step after changing the splash images or colours. Both overwrite generated platform files (mipmaps / drawables, `AppIcon.appiconset`, launch screens), so commit their output.
 
 ## Running
 

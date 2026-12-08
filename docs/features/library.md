@@ -111,7 +111,7 @@ flowchart TD
 `MediaViewerRoute(initialId, ids)` opens full screen above the tabs, from the grid or from a finished download's card. It's a `PageView` over `ids`: swipe for the next item; deleted items drop out (`retain`) and the viewer closes when none are left.
 
 - **Video:** `video_player` on the local file (`video_player_win` on Windows), tap to play/pause, `PlayerControls` (`base/media/`: scrubber, play/pause); pauses when swiped away. Linux has no `video_player` implementation, so the viewer shows "This file can't be played here" and Share / Save still work.
-- **Audio:** cover art (or the Aurora gradient with a note), title, `PlayerControls`.
+- **Audio:** cover art (or the brand gradient with a note), title, `PlayerControls`.
 - **Photo:** zoomable (`InteractiveViewer`), Hero from the grid card; a broken-image icon when the file is missing (removed outside the app).
 - **PDF:** `DocumentViewer` (`PdfViewer.file` from pdfrx: scroll and zoom through the pages); an error banner (`LibraryMessages.cantOpenPdf`) when it can't be opened.
 - `ViewerActionBar`: Save to Photos (not for audio or PDFs), Save to Files, Share, **Info** (`ItemInfoSheet`: file name, size, format, duration, date added, source URL as selectable text), Delete.
