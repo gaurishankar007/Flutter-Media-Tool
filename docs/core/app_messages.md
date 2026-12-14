@@ -1,6 +1,6 @@
 # App Messages
 
-> Status: built. File: `lib/core/messages/app_messages.dart`. Current `kMessagesVersion`: `17`.
+> Status: built. File: `lib/core/messages/app_messages.dart`. Current `kMessagesVersion`: `18`.
 
 Every string the app writes itself (toasts, dialog text, empty and error states, button labels, semantic labels, validator errors) lives in one catalog. Never write a user-facing literal at the call site.
 

@@ -59,7 +59,7 @@ flowchart LR
 
 The engine returns the decoded JSON; `MediaRepositoryImpl.probe` builds the args, `ProbeResponseDto` keeps only what the app needs from the JSON, and `MediaInfoMapper` turns it into `MediaInfo`:
 
-- **Quality options:** tiers 2160 / 1440 / 1080 / 720 / 480 / 360 by the format's short side (so portrait videos land in the right tier), plus **Best** first. Each option's size = the highest-bitrate video format in that tier (`filesize`, else `filesize_approx`, else bitrate × duration) + the best audio, unless that format already has audio. Unknown size shows as "~". A clip below 360p still gets one option.
+- **Quality options:** tiers 2160 / 1440 / 1080 / 720 / 480 / 360 by the format's short side (so portrait videos land in the right tier), plus **Best** first. Sizes come from the formats yt-dlp would download: direct HTTP(S) formats when there are any (YouTube also lists HLS copies whose bitrate is 2–4× higher, which once made every size far too big), and never the `-drc` audio copies. Each option has two sizes (`filesize`, else `filesize_approx`, else bitrate × duration): `sizeBytes` for the original codecs (the format yt-dlp's default sort prefers: taller, then higher fps, then AV1 > VP9 > HEVC > H.264, then bitrate, plus the best audio) and `iphoneSizeBytes` for iPhone-compatible output (the preferred H.264 format plus the best M4A audio; the original size when the tier has no H.264, because that file is re-encoded). The preview shows the one for the iPhone switch (`VideoOption.sizeFor`). Unknown size shows as "~". A clip below 360p still gets one option.
 - **Audio:** 320 / 192 / 128 kbps MP3 (`AudioQuality`), size = duration × bitrate.
 - **iPhone re-encode flag:** per option, `hasH264` says whether any format in that tier is H.264. When it isn't (YouTube VP9/AV1 above 1080p) and iPhone-compatible is on, the preview shows the re-encode hint and the download runs the iPhone re-encode afterwards.
 - **Preview stream:** the best *progressive* format (video + audio) up to 720p and its `http_headers`, played with `video_player`. If none exists, the preview shows the thumbnail only.
@@ -95,6 +95,8 @@ URL
 | `[VideoRemuxer]`, `[VideoConvertor]`, `[EmbedThumbnail]`, `[Metadata]`, `[FixupM3u8]` | `processing` | step `finishing`, indeterminate |
 | ffmpeg `-progress pipe:1` `out_time_us` vs the input's duration | `processing` | fraction (and ETA from `speed=`, `FfmpegProgressParser`) |
 | Dart move + Library row | `saving` | indeterminate |
+
+The speed shown is smoothed (each new reading counts 20 %), because yt-dlp's own reading swings several-fold between chunks; the ETA uses the same smoothed speed.
 
 A video + audio download reports two downloads in a row. At each `[download] Destination:` line the parser banks the finished stream's bytes, and the fraction is measured against the larger of the probe's size estimate and the bytes seen so far, never going backwards.
 
@@ -153,7 +155,7 @@ Leaving the app with Home on Android isn't closing it: downloads keep running th
 
 Sites change and yt-dlp follows within days, so updating without a new app build is a core feature.
 
-**Check:** `EngineReleaseService` asks GitHub for the latest stable release (`GET https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest`, `tag_name`). It's an anonymous request that sends nothing about the user. `MediaRepositoryImpl.checkForUpdate` compares the tag with the running version (yt-dlp versions are dates, compared part by part). `EngineStatusNotifier` runs the check after the engine starts, at most once a day and only when **Check on launch** is on; it never updates by itself.
+**Check:** `EngineReleaseService` asks GitHub for the latest stable release with `HEAD https://github.com/yt-dlp/yt-dlp/releases/latest` (redirects not followed) and reads the version from the `Location` header (`…/releases/tag/2026.12.12`). It doesn't use `api.github.com`, which allows only 60 anonymous requests an hour per IP and often returned 403 on shared mobile IPs, so updates were never offered. It's an anonymous request that sends nothing about the user. `MediaRepositoryImpl.checkForUpdate` compares the tag with the running version (yt-dlp versions are dates, compared part by part). `EngineStatusNotifier` runs the check after the engine starts, at most once a day and only when **Check on launch** is on; it never updates by itself.
 
 **Update:**
 

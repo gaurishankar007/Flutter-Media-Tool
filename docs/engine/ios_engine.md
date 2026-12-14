@@ -53,7 +53,7 @@ It downloads `Python.xcframework` (BeeWare), the FFmpegKit XCFrameworks (`ffmpeg
 
 `ios/scripts/install_engine.sh` runs as the **Install Python engine** build phase (after Resources). It stops the build with an error if the fetch script hasn't been run. It copies Python's standard library (dropping `test`, `idlelib`, `tkinter` and other unused parts), turns each Python binary module into a signed framework (an iOS requirement), and copies the shim, `yt-dlp.zip` and `certifi` into `Runner.app/engine/`. It reimplements BeeWare's `utils.sh` because that one breaks on paths with spaces and on multi-arch simulator builds (it merges per-arch modules with `lipo`). Unsigned builds (simulator, `--no-codesign`) are signed ad hoc.
 
-The engine adds roughly 285 MB to the app.
+A release build (`flutter build ios --release --no-codesign`, Dec 2026) is about 110 MB installed; the zipped IPA is about 46 MB.
 
 ### Updates
 

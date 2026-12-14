@@ -19,6 +19,12 @@ MediaTool/media_tool
 ```
 Save to Files needs a file dialog (`xdg-desktop-portal`, `zenity` or `kdialog`). Videos can't be played inside the app on Linux.
 
-iPhone isn't available as a download (Apple only allows installs from the App Store or a developer's Mac).
+**iPhone (iOS 15 or later):** download `MediaTool-…-ios-unsigned.ipa` and install it with [SideStore](https://sidestore.io) (or [AltStore](https://altstore.io)), which signs it with your own Apple ID.
+1. Set up SideStore once by following its guide. The first setup needs a computer (Windows, macOS or Linux); after that everything happens on the iPhone.
+2. Download the IPA on your iPhone (Safari saves it to Files), then in SideStore go to **My Apps → +** and choose the file.
+3. With a free Apple ID the app lasts **7 days**. Refresh it in SideStore (**My Apps → Refresh All**) before it expires; SideStore can also refresh in the background.
+4. To update, install the new IPA over the old one. Your Library, settings and cookies are kept. **Don't delete the app first**: deleting it deletes your downloads.
+
+A free Apple ID allows 3 sideloaded apps at a time. The IPA is about 45 MB to download and the app about 110 MB once installed, because it includes Python and FFmpeg. iPhones can't run yt-dlp's JavaScript runtime, so a few YouTube qualities may be missing.
 
 You're responsible for having the rights to anything you download.

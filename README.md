@@ -16,7 +16,7 @@ Get the latest version from the **[Releases page](https://github.com/gaurishanka
 | **macOS** | `MediaTool-<version>-macos.dmg` (Apple silicon and Intel) | Open the DMG and drag **Media Tool** to **Applications**. The app isn't notarized, so on first launch macOS blocks it. Click **Done**, then go to **System Settings → Privacy & Security → Open Anyway**. |
 | **Windows** | `MediaTool-<version>-windows-x64.zip` (64-bit Intel/AMD) | Extract the zip anywhere (for example your user folder) and run `Media Tool\media_tool.exe`. The app isn't signed, so SmartScreen may warn on first launch: click **More info → Run anyway**. Keep the folder together; the app needs the `data` and `bin` folders next to it. |
 | **Linux** | `MediaTool-<version>-linux-x64.tar.gz` (64-bit Intel/AMD, GTK 3) | `tar -xzf MediaTool-<version>-linux-x64.tar.gz`, then run `MediaTool/media_tool`. Save to Files needs a file dialog (the desktop portal, `zenity` or `kdialog`). Videos can't be played inside the app on Linux. |
-| **iPhone** | Not available as a download | Apple only allows installs from the App Store or a developer's Mac, so install it from source with your own Apple ID (see [Install on an iPhone](#install-on-an-iphone)). |
+| **iPhone** | `MediaTool-<version>-ios-unsigned.ipa` (iOS 15+) | Install it with [SideStore](https://sidestore.io) or [AltStore](https://altstore.io), which sign it with your own Apple ID. With a free Apple ID it lasts 7 days, and SideStore refreshes it on the iPhone. See [Install on an iPhone](#install-on-an-iphone). |
 
 > **Status:** all v1 features are implemented and compile on every platform. Windows and Linux are new and built only in CI so far; on-device testing is in progress, so expect rough edges, especially with site extractors, which break whenever a site changes its pages.
 
@@ -106,6 +106,7 @@ The bottom bar shows on phones and a sidebar shows on tablets and desktops.
 - Paste a link, or use the paste button. The app recognises the site and shows a preview.
 - Choose **Video**, **Audio** or **Photos**, then a quality. The defaults come from Settings.
 - A YouTube **playlist or channel** link lists its videos in groups: by length (under 1 minute up to over 4 hours), then **Shorts** and **Live streams**. Tick groups or single videos, see the total length and an estimated size, choose a maximum quality (or Audio), and each video is added to the queue. Big channels can take a few minutes to list.
+- **Recent** lists the links you previewed (the newest 100, on the device only). Tap one to open its preview again, for example to download it again after something went wrong.
 - Downloads go into a queue that runs up to two at a time. Each one shows progress, speed and ETA, with Cancel and Try again.
 - Each stage is shown: downloading, merging, extracting audio, converting for iPhone, and saving.
 - Closing the app stops every download, conversion and lookup it started.
@@ -225,11 +226,21 @@ flutter run -d ios        # set your signing team in ios/Runner.xcworkspace firs
 **Platform notes:**
 - **macOS:** YouTube needs a JavaScript runtime. Install `deno` (`brew install deno`), or bundle it with the fetch script's `--with-deno` flag. The macOS app is **not sandboxed**, because it runs the bundled binaries.
 - **Windows / Linux:** same engine as macOS (bundled yt-dlp and ffmpeg run from Dart). YouTube wants `deno`: use `-WithDeno` / `--with-deno`. Video re-encoding uses the CPU (libx264), so it's slower than on a Mac. Linux has no in-app video player. See [docs/engine/desktop_engine.md](docs/engine/desktop_engine.md).
-- **iOS:** to keep the app on your phone, follow [Install on an iPhone](#install-on-an-iphone). iOS can't run yt-dlp's JavaScript runtime, so some YouTube formats may be missing on iPhone. The iOS app is about 285 MB because it embeds Python and ffmpeg.
-- **Android:** reinstall or clear the app's data after pulling changes that alter the database (it's still on schema 1 during development).
+- **iOS:** to keep the app on your phone, follow [Install on an iPhone](#install-on-an-iphone). iOS can't run yt-dlp's JavaScript runtime, so some YouTube formats may be missing on iPhone. The iOS release app is about 110 MB because it embeds Python and ffmpeg.
 
 ### Install on an iPhone
-The iOS app isn't distributed, so you install it from your Mac with your own Apple ID. A free Apple ID works; the install then lasts **7 days**, and you reinstall to renew it.
+There are two ways, both with your own Apple ID. With a free Apple ID an install lasts **7 days** and has to be renewed.
+
+#### From the Releases page with SideStore (no Mac needed)
+Each release has an unsigned `MediaTool-<version>-ios-unsigned.ipa`. [SideStore](https://sidestore.io) (or [AltStore](https://altstore.io)) signs it with your Apple ID when it installs it.
+1. Set up SideStore once by following its guide. The first setup needs a computer (Windows, macOS or Linux); after that everything happens on the iPhone.
+2. Download the IPA on the iPhone (Safari saves it to Files), then in SideStore go to **My Apps → +** and choose it.
+3. Refresh it in SideStore before the 7 days run out (**My Apps → Refresh All**); SideStore can also refresh in the background.
+4. To update, install the new IPA over the old one. **Don't delete the app first**: deleting it deletes your Library, downloads, settings and cookies.
+
+SideStore and AltStore are third-party tools that sign in with your Apple ID, so use them only if you're comfortable with that.
+
+#### From source with Xcode
 
 **You need:** a Mac with Xcode, the iPhone, a USB cable (Wi-Fi works after the first install), and an Apple ID. Do the [Clone and set up](#clone-and-set-up) steps first, including `ios/scripts/fetch_engine.sh`.
 
@@ -250,9 +261,9 @@ Use **release** mode: a debug build only starts from Xcode or `flutter run`, not
 - Run the same `flutter run --release` again before or after it expires. **Install over the app; don't delete it.** Reinstalling keeps the Library, downloads, settings and cookies. Deleting the app deletes them.
 - When it expires the app just won't open. Your files are still there, and reinstalling brings it back.
 
-**Free Apple ID limits:** at most **3** sideloaded apps on the phone at once, and **10** new App IDs per 7 days (reinstalling with the same bundle ID doesn't use a new one). The app is about 285 MB.
+**Free Apple ID limits:** at most **3** sideloaded apps on the phone at once, and **10** new App IDs per 7 days (reinstalling with the same bundle ID doesn't use a new one). The release app is about 110 MB.
 
-**Options to avoid renewing by hand:** a paid Apple Developer account ($99/year) makes installs last about a year. Or SideStore / AltStore can re-sign the app automatically with your Apple ID (build an `.ipa` with `flutter build ipa --no-codesign`); they are third-party tools that need your Apple ID, so use them only if you're comfortable with that.
+**To avoid renewing by hand:** a paid Apple Developer account ($99/year) makes installs last about a year, or use the SideStore route above.
 
 ### Code generation
 After changing an injectable class, a route, a drift table or a Pigeon input:
@@ -361,6 +372,6 @@ Contributor rules and the product brief are in [CLAUDE.md](CLAUDE.md).
 | Windows or Linux build has no engine | Run `windows/scripts/fetch_engine.ps1` or `linux/scripts/fetch_engine_binaries.sh`, then build again |
 | Windows blocks the app ("Windows protected your PC") | Click **More info → Run anyway**; the app isn't signed |
 | iOS build fails on missing frameworks | Run `ios/scripts/fetch_engine.sh` |
-| The app crashes on start after an update | Clear the app's data or reinstall (dev database schema changed) |
+| iPhone app won't open after a week | The 7-day free signing expired: refresh it in SideStore, or reinstall over it from Xcode |
 
 More in [docs/utils/troubleshooting.md](docs/utils/troubleshooting.md).

@@ -82,7 +82,7 @@ VS Code: `.vscode/launch.json` has **Debug**, **Profile** and **Release** config
 
 ## Releases
 
-`.github/workflows/release.yml` builds and publishes a GitHub Release, which non-developers download from the repo's **Releases** page.
+`.github/workflows/release.yml` builds the Android APK, the unsigned iOS IPA, the macOS DMG, the Windows zip and the Linux tarball and publishes them as a GitHub Release, which non-developers download from the repo's **Releases** page.
 
 - **How to release:** ask Claude to "release" (the `release` skill in `.claude/skills/release/`). It syncs `FLUTTER_VERSION`, `JAVA_VERSION` and the action versions in the workflow with the local toolchain, validates the build, bumps `pubspec.yaml`, writes the approved notes to `.github/RELEASE_NOTES.md`, then tags and watches CI. The release body is made from `RELEASE_NOTES.md`, `.github/RELEASE_INSTALL.md` and GitHub's auto-generated changelog.
 - **Trigger:** push a tag (`git tag v1.2.0 && git push origin v1.2.0`), or run the *Release* workflow by hand with a version. The tag sets the version name (`--build-name`). The build number is the workflow run number, so it always goes up.
@@ -91,7 +91,7 @@ VS Code: `.vscode/launch.json` has **Debug**, **Profile** and **Release** config
 - **Windows job (`windows-latest`):** `fetch_engine.ps1 -WithDeno`, `flutter build windows --release`, then the `Release` folder zipped as `Media Tool\` into `MediaTool-<ver>-windows-x64.zip`. Not code-signed, so SmartScreen may ask once (*More info → Run anyway*).
 - **Linux job (Ubuntu):** the GTK build packages from apt, `fetch_engine_binaries.sh --with-deno`, `flutter build linux --release`, then the bundle as `MediaTool/` in `MediaTool-<ver>-linux-x64.tar.gz` (tar keeps the executable bits). x64 only.
 - **Windows and Linux are validated only by CI:** neither can be built on the Mac, so the release skill's local checks cover Android and macOS, and the tag's CI run is the first Windows / Linux build.
-- **iOS:** no release build (installs need the App Store, TestFlight or a developer's Mac). Users install from source with their own Apple ID: see [Install on an iPhone](../../README.md#install-on-an-iphone) (free account: 7-day installs, renewed by reinstalling over the app, which keeps its data).
+- **iOS job (`macos-latest`):** `ios/scripts/fetch_engine.sh`, `flutter build ios --release --no-codesign`, then `Runner.app` inside `Payload/`, zipped as `MediaTool-<ver>-ios-unsigned.ipa`. It's **unsigned**: users install it with SideStore or AltStore, which sign it with their own Apple ID (free account: 7 days, refreshed on the phone). There are no entitlements or app extensions, so nothing needs a paid account. Installing from source with Xcode still works: see [Install on an iPhone](../../README.md#install-on-an-iphone).
 - **Local release builds:** `android/key.properties` (gitignored) points to the keystore outside the repo. Without it, `flutter build apk --release` falls back to debug keys. **Back up the keystore and its password:** losing it means users can't update without uninstalling first.
 - **App ID:** `com.gss.mediatool` on all platforms. Never change it after a release, or updates break.
 

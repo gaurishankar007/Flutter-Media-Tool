@@ -19,7 +19,7 @@ Sub-pages use `ScreenBackButton` + `ScreenHeader` inside a `ScreenScrollView`.
 | --- | --- | --- |
 | **Downloads** | Default video quality (Best / 4K / 1440p / 1080p / 720p / 480p) | 1080p |
 | | Default audio quality (320 / 192 / 128 kbps) | 320 |
-| | iPhone-compatible video | On |
+| | iPhone-compatible video | On for iOS and macOS, off for Android, Windows and Linux |
 | | Convert photos to JPG (off = keep the original WebP / HEIC) | On |
 | **Library & storage** | Ask to remove from the app after saving (`askRemoveAfterSave`) | On |
 | | Storage used (Videos / Audio / Photos / PDFs breakdown) | — |
@@ -28,6 +28,8 @@ Sub-pages use `ScreenBackButton` + `ScreenHeader` inside a `ScreenScrollView`.
 | **Engine** | yt-dlp version + **Update**, update banner, check for updates on launch | On (at most daily) |
 | **Appearance** | Theme: System / Dark / Light | System |
 | **About** | Rights notice (dialog), About → `AboutRoute` | — |
+
+**iPhone-compatible default per platform:** `SettingsRepository.iphoneByDefault` is true on iOS and macOS, whose Photos app and QuickTime play only H.264 / HEVC. Elsewhere H.264 matters only for files sent to an iPhone, and leaving it off avoids slow re-encodes at 1440p and 4K. Settings stored before this default get the switch reset to the platform default once on load; a stored `iphonePerPlatform: true` marker stops it from happening again. `SettingsState.iphoneByDefault` tells the preview which control to show (see [Download](download.md#preview)).
 | **Developer** (debug only) | Design gallery | — |
 
 Settings are one `AppSettings` model stored as JSON under the `settings` key in `KeyValueLocal` (see [Local Database](../core/local_database.md)). Besides the rows above it holds `rightsNoticeAccepted`, `cookieBrowser` and `lastEngineCheckAt`. `SettingsRepository.watch()` is a stream, so changes apply everywhere immediately.

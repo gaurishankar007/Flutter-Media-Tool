@@ -1,6 +1,6 @@
 # Local Database
 
-> Status: built. Files: `lib/core/clients/database/app_database.dart`, `lib/core/clients/database/tables/`. `schemaVersion`: `1`.
+> Status: built. Files: `lib/core/clients/database/app_database.dart`, `lib/core/clients/database/tables/`. `schemaVersion`: `2`.
 
 All on-device data lives in one drift (SQLite) database, `AppDatabase` (file `media_tool` in Application Support, opened with `drift_flutter`). Media files themselves are **not** in the database: they're files in the app's folder (see [Core Services: Directories](core_services.md#app-directories)), and the database indexes them.
 
@@ -10,7 +10,8 @@ All on-device data lives in one drift (SQLite) database, `AppDatabase` (file `me
 | --- | --- | --- |
 | `LibraryItemLocal` (`library_item`) | One row per file in the Library: `id`, `kind` (video / audio / photo / document; PDFs are documents), `site` (null for converted or tool-made local files), `title`, `uploader`, `sourceUrl`, `relativePath`, `thumbnailRelativePath`, `sizeBytes`, `durationMs`, `format` (file extension: mp4, mp3, jpg…), `origin` (`download` / `convert` / `tool`, default `download`), `groupId` (shared by every item of one multi-item post or of one tool run with several outputs; null for single files), `groupIndex` (position in the group, from 0), `savedToPhotosAt`, `savedToFilesAt`, `createdAt` | `LibraryLocalService` |
 | `DownloadJobLocal` (`download_job`) | Jobs shown on the Download screen: `id`, `request` (the `DownloadRequest` as JSON: url, site, title, kind, quality, iPhone toggle, chosen post media…), `stage` (`JobStage` name), `errorMessage`, `libraryItemIds` (JSON list, once done; default `[]`), `sizeBytes`, `createdAt`, `finishedAt`. Stage changes are stored, not every percent. | `JobLocalService` |
-| `KeyValueLocal` (`key_value`) | Key → JSON value. Today one key, `settings`: the whole `AppSettings` (theme, rights notice accepted, ask-remove-after-save, default qualities, iPhone-compatible, photos to JPG, cookie browser, check engine on launch, last engine check time) | `SettingsLocalService` |
+| `RecentPreviewLocal` (`recent_preview`, schema 2) | Links whose preview loaded: `url` (primary key), `site`, `title`, `uploader`, `thumbnailUrl`, `kind` (MediaKind name the preview opened on), `isList`, `itemCount`, `openedAt`. The newest 100 are kept: `save` upserts and trims in one transaction. | `RecentPreviewLocalService` (`watchAll`, `save`, `delete`, `deleteAll`) |
+| `KeyValueLocal` (`key_value`) | Key → JSON value. Today one key, `settings`: the whole `AppSettings` (theme, rights notice accepted, ask-remove-after-save, default qualities, iPhone-compatible, photos to JPG, cookie browser, check engine on launch, last engine check time), plus the `iphonePerPlatform` marker (see [Settings](../features/settings.md#sections)) | `SettingsLocalService` |
 | `ErrorLogLocal` (`error_log`) | Last 500 recorded errors: `id`, `createdAt`, `action` (`download.probe > engine.probe`), `source` (the notifier that showed it), `message`, `error`, `shown` | `AppErrorRecorder`, `ErrorLogLocalService` (Settings → About → Error log) |
 
 Cookies are **not** in the database. They're cookies.txt files in a private folder (see [Settings: Cookies](../features/settings.md#cookies)).
@@ -41,8 +42,14 @@ FutureList<LibraryItem> getByIds(List<String> ids) => _errorHandler.execute(acti
 
 ## Migrations
 
-- Schema 1 hasn't shipped, so it is still changed **in place** (that's how `groupId` / `groupIndex` and `origin` were added; the `document` kind and the `tool` origin are new text values, not schema changes). The `MigrationStrategy` only has `onCreate: createAll()`. There is no `drift_schemas/` folder yet.
-- From the first release on, every `schemaVersion` bump gets its own `onUpgrade` step for that exact `from` → `to` and an exported schema snapshot (`dart run drift_dev make-migrations`). Never rely on drop-and-recreate: it would wipe the Library index, leaving files on disk that the app no longer knows about. Exported snapshots are committed and never deleted.
+- Schema 1 shipped with the first releases. Every `schemaVersion` bump gets its own `onUpgrade` step for that exact `from` → `to` and an exported snapshot in `drift_schemas/` (`drift_schema_v<N>.json`). Snapshots are committed and never deleted.
+- Export a snapshot with `dart run drift_dev schema dump lib/core/clients/database/app_database.dart drift_schemas/drift_schema_v<N>.json`: once **before** changing the tables (if the current version has no snapshot yet), and once after. `make-migrations` would also generate test files, and this project has no tests.
+- Never rely on drop-and-recreate: it would wipe the Library index, leaving files on disk that the app no longer knows about.
+
+| Version | Change | `onUpgrade` |
+| --- | --- | --- |
+| 1 | `library_item`, `download_job`, `key_value`, `error_log` | — (`onCreate: createAll()`) |
+| 2 | Added `recent_preview` | `createTable(recentPreviewLocal)` |
 
 ## Consistency Between Files and Rows
 

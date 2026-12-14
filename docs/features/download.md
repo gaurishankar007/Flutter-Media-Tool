@@ -13,6 +13,7 @@ download/
     media_preview/    media_preview_notifier.dart    # resolve link + choices (keep-alive)
     download_queue/   download_queue_notifier.dart   # all jobs, progress, cancel/retry/share/remove (keep-alive)
     engine_status/    engine_status_notifier.dart    # engine init + yt-dlp update (keep-alive)
+    recent_previews/  recent_previews_notifier.dart  # links previewed before (keep-alive)
   views/
     download/
       download_screen.dart
@@ -20,13 +21,15 @@ download/
         preview/                    # the inline preview card, not a sheet or route
           media_preview_section.dart, media_preview_body.dart, preview_header.dart, preview_media.dart,
           preview_loading.dart, video_quality_chips.dart, audio_quality_chips.dart, photo_selection_grid.dart,
-          reencode_hint.dart
+          reencode_hint.dart, iphone_option.dart
           list/                     # playlist / channel preview
             list_preview_body.dart, list_header.dart, list_selection.dart, list_group_tile.dart,
             list_entry_row.dart, list_checkbox.dart, list_quality_chips.dart
+        recent/                     # Recent previews
+          recent_previews_section.dart, recent_preview_row.dart
 ```
 
-The screen is a `ScreenScrollView`: header, `SupportedSitesRow`, `LinkField`, `LinkStatusPanel` (what the link is + **Preview**, hidden while that link's preview is open), `MediaPreviewSection` (the preview card, when open), then the job sections, or an empty state when there are no jobs.
+The screen is a `ScreenScrollView`: header, `SupportedSitesRow`, `LinkField`, `LinkStatusPanel` (what the link is + **Preview**, hidden while that link's preview is open), `MediaPreviewSection` (the preview card, when open), `RecentPreviewsSection` (when no preview is open), then the job sections, or an empty state when there are no jobs.
 
 ## Providers
 
@@ -35,6 +38,7 @@ The screen is a `ScreenScrollView`: header, `SupportedSitesRow`, `LinkField`, `L
 | `linkInputProvider` (`LinkInputNotifier`) | The field's text, the normalised URL, the detected `Site`, `LinkStatus` (empty / notALink / unsupported / recognised) | `pasteFromClipboard()`, `onChanged()`, `clear()` |
 | `mediaPreviewProvider` (`MediaPreviewNotifier`, keep-alive) | Preview status (`idle` when closed, `waitingForEngine`, …), the previewed `url`, `MediaInfo`, chosen kind, video option, audio quality, iPhone toggle, selected images, slideshow switch; for a playlist / channel the groups, chosen videos and quality cap | `start(url, site)`, `close()`, `retry()`, `selectKind()`, `selectOption()`, `selectAudioQuality()`, `setIphoneCompatible()`, `toggleImage()`, `toggleSelectAll()`, `setSlideshowVideo()`, `toggleEntry()`, `toggleCategory()`, `toggleAllEntries()`, `selectListQuality()`, `buildRequests()` |
 | `downloadQueueProvider` (`DownloadQueueNotifier`, keep-alive) | All jobs (loaded from the database) + live progress per job; a "Downloaded and added to your Library" message when a job finishes | `enqueue(requests)`, `cancel(id)`, `retry(id)`, `dismiss(id)`, `clearFinished()`, `share(id)`, `remove(id)` |
+| `recentPreviewsProvider` (`RecentPreviewsNotifier`, keep-alive) | Links whose preview loaded, newest first (from `RecentPreviewRepository.watch()`), and Show all | `toggleShowAll()`, `remove(url)`, `clear()` |
 | `engineStatusProvider` (`EngineStatusNotifier`, keep-alive) | Engine init status, `EngineInfo`, update check / update status | `retry()`, `checkForUpdate()`, `update()` (see [Settings](settings.md#engine)) |
 
 - The Download screen watches `engineStatusProvider` so the engine starts after the first frame and is ready by Preview (see [App Startup](../architecture/app_startup.md#engine-init-runs-after-the-first-frame)).
@@ -72,7 +76,7 @@ sequenceDiagram
 - `PreviewHeader`: thumbnail, title, uploader, site badge, duration.
 - **Video preview:** `PreviewMedia` shows ▶ when the probe found a direct stream (`MediaInfo.previewStream`) and plays it inline with `video_player` (with the stream's HTTP headers). Without one, only the thumbnail shows (always on Linux, which has no video player).
 - **Kind picker** (`SegmentedPicker`, only when there's more than one): Video, Audio (when the media has both), Photos (post media). The initial kind is Video, else Photos, else Audio.
-- **Video:** `VideoQualityChips` with the options that exist and their size estimates; the default is the highest option at or below Settings' default quality, else Best. Then the **iPhone-compatible** switch (default from Settings) and `ReencodeHint` when the chosen option needs a re-encode.
+- **Video:** `VideoQualityChips` with the options that exist and their size estimates; the default is the highest option at or below Settings' default quality, else Best. Then `IphoneOption` (default from Settings): on iOS and macOS the full **iPhone-compatible** switch, elsewhere a compact **Plays on iPhone** chip for videos meant for an iPhone. `ReencodeHint` shows when the chosen option needs a re-encode. The chip sizes and the Download button follow the switch, because H.264 and the original codecs differ in size (see [Media Engine](../engine/media_engine.md#probe)).
 - **Audio:** `AudioQualityChips` (320 / 192 / 128 kbps, default from Settings).
 - **Photos:** `PhotoSelectionGrid` with every item selected, tap to toggle, Select all / none. A TikTok slideshow (with music) adds a **Save as video** switch.
 - The **Download** button reads "Download · 310 MB" (size when known), or "Download 6 photos" ("Download 6 items" when the post mixes photos and videos) for a post; it's disabled with nothing selected.
@@ -86,9 +90,17 @@ YouTube playlist (`/playlist?list=`) and channel links (`/@name`, `/channel/…`
 - `ListHeader`: avatar / cover, title, uploader · site · video count.
 - `ListSelection`: "N of M selected · total length · about 4.2 GB" with Select all / none, then the groups as `ListGroupTile`s (tristate checkbox, expands to the videos, 30 at a time with **Show more**). Regular videos are grouped by length (`ListCategory`: under 1 min, up to 5 / 30 min, up to 1 / 3 / 4 h, over 4 h, unknown length); a channel's **Shorts** and past **Live streams** get their own groups (from the channel tab, or a `/shorts/` URL). Upcoming and live-now streams are left out. Nothing is selected at first.
 - The size is an estimate: total length × a typical bitrate for the quality cap (`VideoQuality.typicalKbps`; Best counts as 1080p) or the MP3 bitrate, so expect about ±30 %. Videos without a length in the listing (most Shorts) aren't counted, and the size then ends in "+".
-- **Video / Audio**, then for video `ListQualityChips` (a height cap: Best / 4K / 1440p / 1080p / 720p / 480p, default 1080p) and the iPhone-compatible switch, with a hint that above 1080p some videos may be re-encoded; for audio the MP3 bitrate.
+- **Video / Audio**, then for video `ListQualityChips` (a height cap: Best / 4K / 1440p / 1080p / 720p / 480p, default 1080p) and `IphoneOption`, with a hint that above 1080p some videos may be re-encoded; for audio the MP3 bitrate.
 - **Download N videos** (`buildRequests()`) makes one `DownloadRequest` per chosen video, and `enqueue(requests)` adds them in list order with the toast "Added N downloads". Shorts are vertical, so their cap applies to the width (`cap × 16/9` height).
 - Formats aren't known per video, so list jobs set `checkCodec`: after downloading, `MediaRepository.needsIphoneReencode` reads the video codec with ffmpeg and re-encodes only when it isn't H.264 or HEVC.
+
+## Recent Previews
+
+Every link whose preview loads is kept, so it can be opened again, for example to download it again after a failure or after the job card was dismissed.
+
+- **Recorded** by `MediaPreviewNotifier` when a preview loads (`RecentPreviewRepository.record`): the previewed URL, site, title, uploader, thumbnail URL, the kind it opened on, whether it's a playlist / channel, and its video or item count. Stream URLs aren't kept (they expire). Opening the same link again moves it to the top. The newest **100** are kept (`recent_preview` table, see [Local Database](../core/local_database.md)); nothing leaves the device.
+- **Shown** by `RecentPreviewsSection` under the preview, only while no preview is open: the 5 newest in an `AppCard`, then **Show all (N)** / **Show less**, and **Clear** in the section header. Hidden when empty.
+- **Each row** (`RecentPreviewRow`): thumbnail (the kind's icon when the remote image has expired, as Instagram, TikTok and Facebook ones do), title, site badge and "YouTube · 120 videos · 3 h ago". Tapping it runs `start(url, site)`, which looks the link up again. ✕ removes it. Removing or clearing never touches downloaded files.
 
 ## Job Card
 
