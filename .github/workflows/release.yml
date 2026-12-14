@@ -1,5 +1,5 @@
-# Builds the Android APK, the macOS DMG, the Windows zip and the Linux tarball
-# and publishes them as a GitHub Release.
+# Builds the Android APK, the unsigned iOS IPA, the macOS DMG, the Windows zip
+# and the Linux tarball and publishes them as a GitHub Release.
 # Trigger: push a tag like v1.2.0 (the tag becomes the version), or run it by hand.
 name: Release
 
@@ -102,6 +102,40 @@ jobs:
           name: macos
           path: dist/*.dmg
 
+  # Unsigned: SideStore / AltStore re-sign it with the user's own Apple ID on install.
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Version
+        run: |
+          LABEL="${VERSION#v}"
+          echo "LABEL=$LABEL" >> "$GITHUB_ENV"
+          echo "BUILD_NAME=${LABEL%%-*}" >> "$GITHUB_ENV"
+      - name: Fetch engine (Python, FFmpegKit, yt-dlp)
+        run: ios/scripts/fetch_engine.sh
+      - run: flutter pub get
+      - name: Build app
+        run: |
+          flutter build ios --release --no-codesign \
+            --build-name "$BUILD_NAME" --build-number "${{ github.run_number }}"
+      - name: Package IPA
+        # An IPA is the .app inside a Payload folder, zipped.
+        run: |
+          mkdir -p "$RUNNER_TEMP/ipa/Payload" dist
+          ditto build/ios/iphoneos/Runner.app "$RUNNER_TEMP/ipa/Payload/Runner.app"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry -X "$GITHUB_WORKSPACE/dist/MediaTool-$LABEL-ios-unsigned.ipa" Payload)
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ios
+          path: dist/*.ipa
+
   windows:
     runs-on: windows-latest
     timeout-minutes: 60
@@ -174,7 +208,7 @@ jobs:
           path: dist/*.tar.gz
 
   release:
-    needs: [android, macos, windows, linux]
+    needs: [android, ios, macos, windows, linux]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
