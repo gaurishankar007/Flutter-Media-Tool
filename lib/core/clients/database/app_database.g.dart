@@ -2192,6 +2192,581 @@ class DownloadJobLocalCompanion extends UpdateCompanion<DownloadJobLocalData> {
   }
 }
 
+class $RecentPreviewLocalTable extends RecentPreviewLocal
+    with TableInfo<$RecentPreviewLocalTable, RecentPreviewLocalData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RecentPreviewLocalTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _urlMeta = const VerificationMeta('url');
+  @override
+  late final GeneratedColumn<String> url = GeneratedColumn<String>(
+    'url',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _siteMeta = const VerificationMeta('site');
+  @override
+  late final GeneratedColumn<String> site = GeneratedColumn<String>(
+    'site',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _uploaderMeta = const VerificationMeta(
+    'uploader',
+  );
+  @override
+  late final GeneratedColumn<String> uploader = GeneratedColumn<String>(
+    'uploader',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _thumbnailUrlMeta = const VerificationMeta(
+    'thumbnailUrl',
+  );
+  @override
+  late final GeneratedColumn<String> thumbnailUrl = GeneratedColumn<String>(
+    'thumbnail_url',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isListMeta = const VerificationMeta('isList');
+  @override
+  late final GeneratedColumn<bool> isList = GeneratedColumn<bool>(
+    'is_list',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_list" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _itemCountMeta = const VerificationMeta(
+    'itemCount',
+  );
+  @override
+  late final GeneratedColumn<int> itemCount = GeneratedColumn<int>(
+    'item_count',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _openedAtMeta = const VerificationMeta(
+    'openedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> openedAt = GeneratedColumn<DateTime>(
+    'opened_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    url,
+    site,
+    title,
+    uploader,
+    thumbnailUrl,
+    kind,
+    isList,
+    itemCount,
+    openedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'recent_preview';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<RecentPreviewLocalData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('url')) {
+      context.handle(
+        _urlMeta,
+        url.isAcceptableOrUnknown(data['url']!, _urlMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_urlMeta);
+    }
+    if (data.containsKey('site')) {
+      context.handle(
+        _siteMeta,
+        site.isAcceptableOrUnknown(data['site']!, _siteMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_siteMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('uploader')) {
+      context.handle(
+        _uploaderMeta,
+        uploader.isAcceptableOrUnknown(data['uploader']!, _uploaderMeta),
+      );
+    }
+    if (data.containsKey('thumbnail_url')) {
+      context.handle(
+        _thumbnailUrlMeta,
+        thumbnailUrl.isAcceptableOrUnknown(
+          data['thumbnail_url']!,
+          _thumbnailUrlMeta,
+        ),
+      );
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('is_list')) {
+      context.handle(
+        _isListMeta,
+        isList.isAcceptableOrUnknown(data['is_list']!, _isListMeta),
+      );
+    }
+    if (data.containsKey('item_count')) {
+      context.handle(
+        _itemCountMeta,
+        itemCount.isAcceptableOrUnknown(data['item_count']!, _itemCountMeta),
+      );
+    }
+    if (data.containsKey('opened_at')) {
+      context.handle(
+        _openedAtMeta,
+        openedAt.isAcceptableOrUnknown(data['opened_at']!, _openedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_openedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {url};
+  @override
+  RecentPreviewLocalData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RecentPreviewLocalData(
+      url: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}url'],
+      )!,
+      site: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}site'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      uploader: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uploader'],
+      ),
+      thumbnailUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}thumbnail_url'],
+      ),
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      isList: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_list'],
+      )!,
+      itemCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}item_count'],
+      ),
+      openedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}opened_at'],
+      )!,
+    );
+  }
+
+  @override
+  $RecentPreviewLocalTable createAlias(String alias) {
+    return $RecentPreviewLocalTable(attachedDatabase, alias);
+  }
+}
+
+class RecentPreviewLocalData extends DataClass
+    implements Insertable<RecentPreviewLocalData> {
+  /// The link as previewed; opening the same link again moves it to the top.
+  final String url;
+
+  /// Site name.
+  final String site;
+  final String title;
+  final String? uploader;
+  final String? thumbnailUrl;
+
+  /// MediaKind name the preview opened on (video / audio / photo).
+  final String kind;
+
+  /// A playlist or channel.
+  final bool isList;
+
+  /// Videos in a list, or items in a post.
+  final int? itemCount;
+  final DateTime openedAt;
+  const RecentPreviewLocalData({
+    required this.url,
+    required this.site,
+    required this.title,
+    this.uploader,
+    this.thumbnailUrl,
+    required this.kind,
+    required this.isList,
+    this.itemCount,
+    required this.openedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['url'] = Variable<String>(url);
+    map['site'] = Variable<String>(site);
+    map['title'] = Variable<String>(title);
+    if (!nullToAbsent || uploader != null) {
+      map['uploader'] = Variable<String>(uploader);
+    }
+    if (!nullToAbsent || thumbnailUrl != null) {
+      map['thumbnail_url'] = Variable<String>(thumbnailUrl);
+    }
+    map['kind'] = Variable<String>(kind);
+    map['is_list'] = Variable<bool>(isList);
+    if (!nullToAbsent || itemCount != null) {
+      map['item_count'] = Variable<int>(itemCount);
+    }
+    map['opened_at'] = Variable<DateTime>(openedAt);
+    return map;
+  }
+
+  RecentPreviewLocalCompanion toCompanion(bool nullToAbsent) {
+    return RecentPreviewLocalCompanion(
+      url: Value(url),
+      site: Value(site),
+      title: Value(title),
+      uploader: uploader == null && nullToAbsent
+          ? const Value.absent()
+          : Value(uploader),
+      thumbnailUrl: thumbnailUrl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(thumbnailUrl),
+      kind: Value(kind),
+      isList: Value(isList),
+      itemCount: itemCount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(itemCount),
+      openedAt: Value(openedAt),
+    );
+  }
+
+  factory RecentPreviewLocalData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RecentPreviewLocalData(
+      url: serializer.fromJson<String>(json['url']),
+      site: serializer.fromJson<String>(json['site']),
+      title: serializer.fromJson<String>(json['title']),
+      uploader: serializer.fromJson<String?>(json['uploader']),
+      thumbnailUrl: serializer.fromJson<String?>(json['thumbnailUrl']),
+      kind: serializer.fromJson<String>(json['kind']),
+      isList: serializer.fromJson<bool>(json['isList']),
+      itemCount: serializer.fromJson<int?>(json['itemCount']),
+      openedAt: serializer.fromJson<DateTime>(json['openedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'url': serializer.toJson<String>(url),
+      'site': serializer.toJson<String>(site),
+      'title': serializer.toJson<String>(title),
+      'uploader': serializer.toJson<String?>(uploader),
+      'thumbnailUrl': serializer.toJson<String?>(thumbnailUrl),
+      'kind': serializer.toJson<String>(kind),
+      'isList': serializer.toJson<bool>(isList),
+      'itemCount': serializer.toJson<int?>(itemCount),
+      'openedAt': serializer.toJson<DateTime>(openedAt),
+    };
+  }
+
+  RecentPreviewLocalData copyWith({
+    String? url,
+    String? site,
+    String? title,
+    Value<String?> uploader = const Value.absent(),
+    Value<String?> thumbnailUrl = const Value.absent(),
+    String? kind,
+    bool? isList,
+    Value<int?> itemCount = const Value.absent(),
+    DateTime? openedAt,
+  }) => RecentPreviewLocalData(
+    url: url ?? this.url,
+    site: site ?? this.site,
+    title: title ?? this.title,
+    uploader: uploader.present ? uploader.value : this.uploader,
+    thumbnailUrl: thumbnailUrl.present ? thumbnailUrl.value : this.thumbnailUrl,
+    kind: kind ?? this.kind,
+    isList: isList ?? this.isList,
+    itemCount: itemCount.present ? itemCount.value : this.itemCount,
+    openedAt: openedAt ?? this.openedAt,
+  );
+  RecentPreviewLocalData copyWithCompanion(RecentPreviewLocalCompanion data) {
+    return RecentPreviewLocalData(
+      url: data.url.present ? data.url.value : this.url,
+      site: data.site.present ? data.site.value : this.site,
+      title: data.title.present ? data.title.value : this.title,
+      uploader: data.uploader.present ? data.uploader.value : this.uploader,
+      thumbnailUrl: data.thumbnailUrl.present
+          ? data.thumbnailUrl.value
+          : this.thumbnailUrl,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      isList: data.isList.present ? data.isList.value : this.isList,
+      itemCount: data.itemCount.present ? data.itemCount.value : this.itemCount,
+      openedAt: data.openedAt.present ? data.openedAt.value : this.openedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RecentPreviewLocalData(')
+          ..write('url: $url, ')
+          ..write('site: $site, ')
+          ..write('title: $title, ')
+          ..write('uploader: $uploader, ')
+          ..write('thumbnailUrl: $thumbnailUrl, ')
+          ..write('kind: $kind, ')
+          ..write('isList: $isList, ')
+          ..write('itemCount: $itemCount, ')
+          ..write('openedAt: $openedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    url,
+    site,
+    title,
+    uploader,
+    thumbnailUrl,
+    kind,
+    isList,
+    itemCount,
+    openedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RecentPreviewLocalData &&
+          other.url == this.url &&
+          other.site == this.site &&
+          other.title == this.title &&
+          other.uploader == this.uploader &&
+          other.thumbnailUrl == this.thumbnailUrl &&
+          other.kind == this.kind &&
+          other.isList == this.isList &&
+          other.itemCount == this.itemCount &&
+          other.openedAt == this.openedAt);
+}
+
+class RecentPreviewLocalCompanion
+    extends UpdateCompanion<RecentPreviewLocalData> {
+  final Value<String> url;
+  final Value<String> site;
+  final Value<String> title;
+  final Value<String?> uploader;
+  final Value<String?> thumbnailUrl;
+  final Value<String> kind;
+  final Value<bool> isList;
+  final Value<int?> itemCount;
+  final Value<DateTime> openedAt;
+  final Value<int> rowid;
+  const RecentPreviewLocalCompanion({
+    this.url = const Value.absent(),
+    this.site = const Value.absent(),
+    this.title = const Value.absent(),
+    this.uploader = const Value.absent(),
+    this.thumbnailUrl = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.isList = const Value.absent(),
+    this.itemCount = const Value.absent(),
+    this.openedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  RecentPreviewLocalCompanion.insert({
+    required String url,
+    required String site,
+    required String title,
+    this.uploader = const Value.absent(),
+    this.thumbnailUrl = const Value.absent(),
+    required String kind,
+    this.isList = const Value.absent(),
+    this.itemCount = const Value.absent(),
+    required DateTime openedAt,
+    this.rowid = const Value.absent(),
+  }) : url = Value(url),
+       site = Value(site),
+       title = Value(title),
+       kind = Value(kind),
+       openedAt = Value(openedAt);
+  static Insertable<RecentPreviewLocalData> custom({
+    Expression<String>? url,
+    Expression<String>? site,
+    Expression<String>? title,
+    Expression<String>? uploader,
+    Expression<String>? thumbnailUrl,
+    Expression<String>? kind,
+    Expression<bool>? isList,
+    Expression<int>? itemCount,
+    Expression<DateTime>? openedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (url != null) 'url': url,
+      if (site != null) 'site': site,
+      if (title != null) 'title': title,
+      if (uploader != null) 'uploader': uploader,
+      if (thumbnailUrl != null) 'thumbnail_url': thumbnailUrl,
+      if (kind != null) 'kind': kind,
+      if (isList != null) 'is_list': isList,
+      if (itemCount != null) 'item_count': itemCount,
+      if (openedAt != null) 'opened_at': openedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  RecentPreviewLocalCompanion copyWith({
+    Value<String>? url,
+    Value<String>? site,
+    Value<String>? title,
+    Value<String?>? uploader,
+    Value<String?>? thumbnailUrl,
+    Value<String>? kind,
+    Value<bool>? isList,
+    Value<int?>? itemCount,
+    Value<DateTime>? openedAt,
+    Value<int>? rowid,
+  }) {
+    return RecentPreviewLocalCompanion(
+      url: url ?? this.url,
+      site: site ?? this.site,
+      title: title ?? this.title,
+      uploader: uploader ?? this.uploader,
+      thumbnailUrl: thumbnailUrl ?? this.thumbnailUrl,
+      kind: kind ?? this.kind,
+      isList: isList ?? this.isList,
+      itemCount: itemCount ?? this.itemCount,
+      openedAt: openedAt ?? this.openedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (url.present) {
+      map['url'] = Variable<String>(url.value);
+    }
+    if (site.present) {
+      map['site'] = Variable<String>(site.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (uploader.present) {
+      map['uploader'] = Variable<String>(uploader.value);
+    }
+    if (thumbnailUrl.present) {
+      map['thumbnail_url'] = Variable<String>(thumbnailUrl.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (isList.present) {
+      map['is_list'] = Variable<bool>(isList.value);
+    }
+    if (itemCount.present) {
+      map['item_count'] = Variable<int>(itemCount.value);
+    }
+    if (openedAt.present) {
+      map['opened_at'] = Variable<DateTime>(openedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RecentPreviewLocalCompanion(')
+          ..write('url: $url, ')
+          ..write('site: $site, ')
+          ..write('title: $title, ')
+          ..write('uploader: $uploader, ')
+          ..write('thumbnailUrl: $thumbnailUrl, ')
+          ..write('kind: $kind, ')
+          ..write('isList: $isList, ')
+          ..write('itemCount: $itemCount, ')
+          ..write('openedAt: $openedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2203,6 +2778,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $DownloadJobLocalTable downloadJobLocal = $DownloadJobLocalTable(
     this,
   );
+  late final $RecentPreviewLocalTable recentPreviewLocal =
+      $RecentPreviewLocalTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2212,6 +2789,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     errorLogLocal,
     libraryItemLocal,
     downloadJobLocal,
+    recentPreviewLocal,
   ];
 }
 
@@ -3362,6 +3940,308 @@ typedef $$DownloadJobLocalTableProcessedTableManager =
       DownloadJobLocalData,
       PrefetchHooks Function()
     >;
+typedef $$RecentPreviewLocalTableCreateCompanionBuilder =
+    RecentPreviewLocalCompanion Function({
+      required String url,
+      required String site,
+      required String title,
+      Value<String?> uploader,
+      Value<String?> thumbnailUrl,
+      required String kind,
+      Value<bool> isList,
+      Value<int?> itemCount,
+      required DateTime openedAt,
+      Value<int> rowid,
+    });
+typedef $$RecentPreviewLocalTableUpdateCompanionBuilder =
+    RecentPreviewLocalCompanion Function({
+      Value<String> url,
+      Value<String> site,
+      Value<String> title,
+      Value<String?> uploader,
+      Value<String?> thumbnailUrl,
+      Value<String> kind,
+      Value<bool> isList,
+      Value<int?> itemCount,
+      Value<DateTime> openedAt,
+      Value<int> rowid,
+    });
+
+class $$RecentPreviewLocalTableFilterComposer
+    extends Composer<_$AppDatabase, $RecentPreviewLocalTable> {
+  $$RecentPreviewLocalTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get url => $composableBuilder(
+    column: $table.url,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get site => $composableBuilder(
+    column: $table.site,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get uploader => $composableBuilder(
+    column: $table.uploader,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get thumbnailUrl => $composableBuilder(
+    column: $table.thumbnailUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isList => $composableBuilder(
+    column: $table.isList,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get itemCount => $composableBuilder(
+    column: $table.itemCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get openedAt => $composableBuilder(
+    column: $table.openedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$RecentPreviewLocalTableOrderingComposer
+    extends Composer<_$AppDatabase, $RecentPreviewLocalTable> {
+  $$RecentPreviewLocalTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get url => $composableBuilder(
+    column: $table.url,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get site => $composableBuilder(
+    column: $table.site,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get uploader => $composableBuilder(
+    column: $table.uploader,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get thumbnailUrl => $composableBuilder(
+    column: $table.thumbnailUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isList => $composableBuilder(
+    column: $table.isList,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get itemCount => $composableBuilder(
+    column: $table.itemCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get openedAt => $composableBuilder(
+    column: $table.openedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$RecentPreviewLocalTableAnnotationComposer
+    extends Composer<_$AppDatabase, $RecentPreviewLocalTable> {
+  $$RecentPreviewLocalTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get url =>
+      $composableBuilder(column: $table.url, builder: (column) => column);
+
+  GeneratedColumn<String> get site =>
+      $composableBuilder(column: $table.site, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get uploader =>
+      $composableBuilder(column: $table.uploader, builder: (column) => column);
+
+  GeneratedColumn<String> get thumbnailUrl => $composableBuilder(
+    column: $table.thumbnailUrl,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<bool> get isList =>
+      $composableBuilder(column: $table.isList, builder: (column) => column);
+
+  GeneratedColumn<int> get itemCount =>
+      $composableBuilder(column: $table.itemCount, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get openedAt =>
+      $composableBuilder(column: $table.openedAt, builder: (column) => column);
+}
+
+class $$RecentPreviewLocalTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $RecentPreviewLocalTable,
+          RecentPreviewLocalData,
+          $$RecentPreviewLocalTableFilterComposer,
+          $$RecentPreviewLocalTableOrderingComposer,
+          $$RecentPreviewLocalTableAnnotationComposer,
+          $$RecentPreviewLocalTableCreateCompanionBuilder,
+          $$RecentPreviewLocalTableUpdateCompanionBuilder,
+          (
+            RecentPreviewLocalData,
+            BaseReferences<
+              _$AppDatabase,
+              $RecentPreviewLocalTable,
+              RecentPreviewLocalData
+            >,
+          ),
+          RecentPreviewLocalData,
+          PrefetchHooks Function()
+        > {
+  $$RecentPreviewLocalTableTableManager(
+    _$AppDatabase db,
+    $RecentPreviewLocalTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RecentPreviewLocalTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RecentPreviewLocalTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RecentPreviewLocalTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> url = const Value.absent(),
+                Value<String> site = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String?> uploader = const Value.absent(),
+                Value<String?> thumbnailUrl = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<bool> isList = const Value.absent(),
+                Value<int?> itemCount = const Value.absent(),
+                Value<DateTime> openedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RecentPreviewLocalCompanion(
+                url: url,
+                site: site,
+                title: title,
+                uploader: uploader,
+                thumbnailUrl: thumbnailUrl,
+                kind: kind,
+                isList: isList,
+                itemCount: itemCount,
+                openedAt: openedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String url,
+                required String site,
+                required String title,
+                Value<String?> uploader = const Value.absent(),
+                Value<String?> thumbnailUrl = const Value.absent(),
+                required String kind,
+                Value<bool> isList = const Value.absent(),
+                Value<int?> itemCount = const Value.absent(),
+                required DateTime openedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => RecentPreviewLocalCompanion.insert(
+                url: url,
+                site: site,
+                title: title,
+                uploader: uploader,
+                thumbnailUrl: thumbnailUrl,
+                kind: kind,
+                isList: isList,
+                itemCount: itemCount,
+                openedAt: openedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$RecentPreviewLocalTable, RecentPreviewLocalData>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $RecentPreviewLocalTable,
+                    RecentPreviewLocalData
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$RecentPreviewLocalTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $RecentPreviewLocalTable,
+      RecentPreviewLocalData,
+      $$RecentPreviewLocalTableFilterComposer,
+      $$RecentPreviewLocalTableOrderingComposer,
+      $$RecentPreviewLocalTableAnnotationComposer,
+      $$RecentPreviewLocalTableCreateCompanionBuilder,
+      $$RecentPreviewLocalTableUpdateCompanionBuilder,
+      (
+        RecentPreviewLocalData,
+        BaseReferences<
+          _$AppDatabase,
+          $RecentPreviewLocalTable,
+          RecentPreviewLocalData
+        >,
+      ),
+      RecentPreviewLocalData,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -3374,4 +4254,6 @@ class $AppDatabaseManager {
       $$LibraryItemLocalTableTableManager(_db, _db.libraryItemLocal);
   $$DownloadJobLocalTableTableManager get downloadJobLocal =>
       $$DownloadJobLocalTableTableManager(_db, _db.downloadJobLocal);
+  $$RecentPreviewLocalTableTableManager get recentPreviewLocal =>
+      $$RecentPreviewLocalTableTableManager(_db, _db.recentPreviewLocal);
 }

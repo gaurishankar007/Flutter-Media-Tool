@@ -17,9 +17,11 @@ import 'package:media_tool/ui/features/download/providers/download_queue/downloa
 import 'package:media_tool/ui/features/download/providers/engine_status/engine_status_notifier.dart';
 import 'package:media_tool/ui/features/download/providers/link_input/link_input_notifier.dart';
 import 'package:media_tool/ui/features/download/providers/media_preview/media_preview_notifier.dart';
+import 'package:media_tool/ui/features/download/providers/recent_previews/recent_previews_notifier.dart';
 import 'package:media_tool/ui/features/download/views/download/widgets/download_jobs_section.dart';
 import 'package:media_tool/ui/features/download/views/download/widgets/link_status_panel.dart';
 import 'package:media_tool/ui/features/download/views/download/widgets/preview/media_preview_section.dart';
+import 'package:media_tool/ui/features/download/views/download/widgets/recent/recent_previews_section.dart';
 import 'package:media_tool/ui/features/download/views/download/widgets/supported_sites_row.dart';
 
 /// Paste a link → preview → download. See docs/features/download.md.
@@ -35,10 +37,12 @@ class const DownloadScreen({super.key}) extends HookConsumerWidget {
     final url = linkState.url;
     // No Preview button for the link that's already in the preview.
     final previewing = ref.watch(mediaPreviewProvider.select((state) => state.isOpen && state.url == '$url'));
+    final previewOpen = ref.watch(mediaPreviewProvider.select((state) => state.isOpen));
 
     ref
       ..listenMessages(linkInputProvider, context)
       ..listenMessages(downloadQueueProvider, context)
+      ..listenMessages(recentPreviewsProvider, context)
       // Starts the engine now (after the first frame) so it's ready by Preview.
       ..listen(engineStatusProvider, (_, _) {})
       // Paste and clean-up change the text from the notifier side.
@@ -82,6 +86,7 @@ class const DownloadScreen({super.key}) extends HookConsumerWidget {
         ),
         LinkStatusPanel(status: linkState.linkStatus, site: linkState.site, onPreview: previewing ? null : openPreview),
         MediaPreviewSection(onDownload: download),
+        if (!previewOpen) RecentPreviewsSection(onOpen: (recent) => preview.start(recent.url, recent.site)),
         if (hasJobs)
           const DownloadJobsSection()
         else ...[

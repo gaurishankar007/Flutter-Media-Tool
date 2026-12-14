@@ -13,20 +13,24 @@ abstract interface class EngineReleaseService {
 
 @LazySingleton(as: EngineReleaseService)
 final class EngineReleaseServiceImpl({required final ErrorHandler _errorHandler}) implements EngineReleaseService {
-  static const _latestRelease = 'https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest';
+  /// Redirects to `/releases/tag/<version>`. Unlike api.github.com it has no
+  /// 60-an-hour limit per IP, which shared mobile IPs hit easily.
+  static const _latestRelease = 'https://github.com/yt-dlp/yt-dlp/releases/latest';
 
   final _dio = Dio(
     BaseOptions(
       connectTimeout: const Duration(seconds: 10),
       receiveTimeout: const Duration(seconds: 10),
-      headers: {'Accept': 'application/vnd.github+json'},
+      followRedirects: false,
+      validateStatus: (status) => status != null && status < 400,
     ),
   );
 
   @override
   FutureData<String> latestYtDlpVersion() => _errorHandler.execute(action: 'engine.latestVersion', () async {
-    final response = await _dio.get<JsonMap>(_latestRelease);
-    final tag = response.data?['tag_name'] as String?;
-    return tag == null ? const FailureState() : SuccessState(data: tag);
+    final response = await _dio.head<void>(_latestRelease);
+    final location = response.headers.value('location');
+    final tag = location == null ? null : Uri.tryParse(location)?.pathSegments.lastOrNull;
+    return tag == null || tag == 'latest' ? const FailureState() : SuccessState(data: tag);
   });
 }

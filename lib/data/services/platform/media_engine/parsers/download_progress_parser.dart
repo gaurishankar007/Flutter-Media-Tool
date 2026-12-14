@@ -79,7 +79,8 @@ final class DownloadProgressParser({final int? expectedBytes, final int? duratio
     return JobProgress(
       stage: .downloading,
       fraction: whole > 0 ? _lastFraction : null,
-      speedBytesPerSecond: speed,
+      // yt-dlp's own reading swings several-fold between chunks.
+      speedBytesPerSecond: _smoothedSpeed,
       etaSeconds: _eta(whole: whole, done: done) ?? streamEta,
     );
   }

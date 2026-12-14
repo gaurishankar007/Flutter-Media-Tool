@@ -40,6 +40,8 @@ import 'package:media_tool/data/repositories/media_repository_impl.dart'
     as _i156;
 import 'package:media_tool/data/repositories/post_repository_impl.dart'
     as _i1059;
+import 'package:media_tool/data/repositories/recent_preview_repository_impl.dart'
+    as _i137;
 import 'package:media_tool/data/repositories/settings_repository_impl.dart'
     as _i236;
 import 'package:media_tool/data/repositories/system_monitor_repository_impl.dart'
@@ -55,6 +57,8 @@ import 'package:media_tool/data/services/local/error_log_local_service.dart'
 import 'package:media_tool/data/services/local/job_local_service.dart' as _i193;
 import 'package:media_tool/data/services/local/library_local_service.dart'
     as _i202;
+import 'package:media_tool/data/services/local/recent_preview_local_service.dart'
+    as _i760;
 import 'package:media_tool/data/services/local/settings_local_service.dart'
     as _i221;
 import 'package:media_tool/data/services/platform/app_info_service.dart'
@@ -138,6 +142,8 @@ import 'package:media_tool/domain/repositories/library_repository.dart'
     as _i601;
 import 'package:media_tool/domain/repositories/media_repository.dart' as _i413;
 import 'package:media_tool/domain/repositories/post_repository.dart' as _i665;
+import 'package:media_tool/domain/repositories/recent_preview_repository.dart'
+    as _i845;
 import 'package:media_tool/domain/repositories/settings_repository.dart'
     as _i684;
 import 'package:media_tool/domain/repositories/system_monitor_repository.dart'
@@ -212,6 +218,12 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i1017.MediaPickerService>(
       () => _i1017.MediaPickerServiceImpl(),
+    );
+    gh.lazySingleton<_i760.RecentPreviewLocalService>(
+      () => _i760.RecentPreviewLocalServiceImpl(
+        database: gh<_i840.AppDatabase>(),
+        errorHandler: gh<_i166.ErrorHandler>(),
+      ),
     );
     gh.lazySingleton<_i684.SettingsRepository>(
       () => _i236.SettingsRepositoryImpl(
@@ -308,6 +320,12 @@ extension GetItInjectableX on _i174.GetIt {
         binaries: gh<_i248.DesktopEngineBinaries>(),
       ),
       registerFor: {_windows, _linux},
+    );
+    gh.lazySingleton<_i845.RecentPreviewRepository>(
+      () => _i137.RecentPreviewRepositoryImpl(
+        localService: gh<_i760.RecentPreviewLocalService>(),
+        errorHandler: gh<_i166.ErrorHandler>(),
+      ),
     );
     gh.lazySingleton<_i879.ImageService>(
       () =>

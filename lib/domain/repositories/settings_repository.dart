@@ -5,6 +5,10 @@ abstract interface class SettingsRepository {
   /// The settings loaded by [load], or defaults before that.
   AppSettings get current;
 
+  /// iPhone-compatible video is on by default only on Apple devices (iOS, macOS),
+  /// whose Photos app and QuickTime play nothing else.
+  bool get iphoneByDefault;
+
   /// Reads the stored settings into [current]. Called once at startup.
   FutureData<AppSettings> load();
 

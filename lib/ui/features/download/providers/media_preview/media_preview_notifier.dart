@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:get_it/get_it.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:media_tool/core/data/states/data_state.dart';
@@ -10,6 +12,7 @@ import 'package:media_tool/domain/models/media_kind.dart';
 import 'package:media_tool/domain/models/site.dart';
 import 'package:media_tool/domain/models/video_option.dart';
 import 'package:media_tool/domain/models/video_quality.dart';
+import 'package:media_tool/domain/repositories/recent_preview_repository.dart';
 import 'package:media_tool/domain/use_cases/resolve_link_use_case.dart';
 import 'package:media_tool/ui/core/providers/base/base_notifier.dart';
 import 'package:media_tool/ui/features/download/providers/engine_status/engine_status_notifier.dart';
@@ -22,6 +25,7 @@ part 'media_preview_state.dart';
 /// Keep-alive, so the preview survives switching tabs until it's closed.
 class MediaPreviewNotifier extends BaseNotifier<MediaPreviewState> {
   late final ResolveLinkUseCase _resolveLink;
+  late final RecentPreviewRepository _recentPreviews;
 
   /// Settings → Downloads default; `null` is Best.
   int? _defaultResolution;
@@ -35,6 +39,7 @@ class MediaPreviewNotifier extends BaseNotifier<MediaPreviewState> {
   @override
   MediaPreviewState build() {
     _resolveLink = GetIt.I<ResolveLinkUseCase>();
+    _recentPreviews = GetIt.I<RecentPreviewRepository>();
     ref.listen(engineStatusProvider, (_, engine) {
       if (state.previewStatus == .waitingForEngine) {
         _probeWhenReady(engine);
@@ -282,6 +287,8 @@ class MediaPreviewNotifier extends BaseNotifier<MediaPreviewState> {
           // A channel can have thousands of videos: nothing is chosen at first.
           selectedEntries: const {},
         );
+        // Kept for Recent; a failed write is recorded, not shown.
+        unawaited(_recentPreviews.record(link.url, data, state.kind));
       default:
         state = state.copyWith(previewStatus: .failed, errorText: trackFailure(result).text);
     }

@@ -31,10 +31,14 @@ final class const ProbeResponseDto({
 
 /// One entry of `formats`.
 final class const FormatDto({
+  /// yt-dlp's id (`299`, `140-drc`) and file extension (`mp4`, `m4a`, `webm`).
+  final String? formatId,
+  final String? ext,
   final String? vcodec,
   final String? acodec,
   final int? width,
   final int? height,
+  final double? fps,
   final int? filesize,
   final int? filesizeApprox,
 
@@ -48,10 +52,13 @@ final class const FormatDto({
   final Map<String, String> httpHeaders = const {},
 }) {
   factory fromJson(JsonMap json) => FormatDto(
+    formatId: json['format_id'] as String?,
+    ext: json['ext'] as String?,
     vcodec: json['vcodec'] as String?,
     acodec: json['acodec'] as String?,
     width: (json['width'] as num?)?.toInt(),
     height: (json['height'] as num?)?.toInt(),
+    fps: (json['fps'] as num?)?.toDouble(),
     filesize: (json['filesize'] as num?)?.toInt(),
     filesizeApprox: (json['filesize_approx'] as num?)?.toInt(),
     tbr: (json['tbr'] as num?)?.toDouble(),
@@ -73,6 +80,21 @@ final class const FormatDto({
   bool get hasAudio => acodec != null && acodec != 'none';
 
   bool get isAudioOnly => vcodec == 'none' && hasAudio;
+
+  /// A plain HTTP(S) file, which is what yt-dlp downloads when there is one.
+  /// YouTube also lists HLS copies (`m3u8`) with a much higher bitrate.
+  bool get isDirect => protocol == 'https' || protocol == 'http';
+
+  /// YouTube's dynamic-range-compressed audio copy (`140-drc`), never picked by `ba`.
+  bool get isDrc => formatId?.endsWith('-drc') ?? false;
+
+  /// yt-dlp's default codec preference (higher wins): AV1, VP9, HEVC, H.264.
+  int get codecRank => switch (vcodec) {
+    final codec? when codec.startsWith('av01') => 4,
+    final codec? when codec.startsWith('vp9') || codec.startsWith('vp09') => 3,
+    final codec? when codec.startsWith('hvc1') || codec.startsWith('hev1') => 2,
+    _ => 1,
+  };
 
   bool get isH264 => vcodec != null && (vcodec!.startsWith('avc1') || vcodec!.startsWith('h264'));
 

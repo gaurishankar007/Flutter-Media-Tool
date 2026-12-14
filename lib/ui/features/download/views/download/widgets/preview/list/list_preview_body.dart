@@ -5,10 +5,10 @@ import 'package:media_tool/core/messages/app_messages.dart';
 import 'package:media_tool/domain/models/media_kind.dart';
 import 'package:media_tool/ui/core/themes/app_spacing.dart';
 import 'package:media_tool/ui/core/ui/base/buttons/gradient_button.dart';
-import 'package:media_tool/ui/core/ui/base/form/app_switch_tile.dart';
 import 'package:media_tool/ui/core/ui/base/form/segmented_picker.dart';
 import 'package:media_tool/ui/features/download/providers/media_preview/media_preview_notifier.dart';
 import 'package:media_tool/ui/features/download/views/download/widgets/preview/audio_quality_chips.dart';
+import 'package:media_tool/ui/features/download/views/download/widgets/preview/iphone_option.dart';
 import 'package:media_tool/ui/features/download/views/download/widgets/preview/list/list_header.dart';
 import 'package:media_tool/ui/features/download/views/download/widgets/preview/list/list_quality_chips.dart';
 import 'package:media_tool/ui/features/download/views/download/widgets/preview/list/list_selection.dart';
@@ -51,13 +51,7 @@ class const ListPreviewBody({super.key, required final VoidCallback onDownload})
         ),
         if (state.kind == .video) ...[
           ListQualityChips(selected: state.listQuality, onSelected: notifier.selectListQuality),
-          AppSwitchTile(
-            title: SettingsMessages.iphoneCompatible,
-            subtitle: SettingsMessages.iphoneCompatibleBody,
-            icon: Symbols.phone_iphone_rounded,
-            value: state.iphoneCompatible,
-            onChanged: notifier.setIphoneCompatible,
-          ),
+          const IphoneOption(),
           if (state.mayReencodeList) const ReencodeHint(text: DownloadMessages.listReencodeHint),
         ] else
           AudioQualityChips(selected: state.audioQuality, onSelected: notifier.selectAudioQuality),

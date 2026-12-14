@@ -24,7 +24,11 @@ class SettingsNotifier extends BaseNotifier<SettingsState> {
     _repository = GetIt.I<SettingsRepository>();
     final subscription = _repository.watch().listen(_onChanged);
     ref.onDispose(subscription.cancel);
-    return SettingsState(settings: _repository.current, status: .loaded);
+    return SettingsState(
+      settings: _repository.current,
+      iphoneByDefault: _repository.iphoneByDefault,
+      status: .loaded,
+    );
   }
 
   Future<void> setThemeMode(AppThemeMode themeMode) =>

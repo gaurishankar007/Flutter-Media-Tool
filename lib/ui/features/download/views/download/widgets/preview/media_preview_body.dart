@@ -11,6 +11,7 @@ import 'package:media_tool/ui/core/ui/base/form/segmented_picker.dart';
 import 'package:media_tool/ui/core/ui/base/states/error_state.dart';
 import 'package:media_tool/ui/features/download/providers/media_preview/media_preview_notifier.dart';
 import 'package:media_tool/ui/features/download/views/download/widgets/preview/audio_quality_chips.dart';
+import 'package:media_tool/ui/features/download/views/download/widgets/preview/iphone_option.dart';
 import 'package:media_tool/ui/features/download/views/download/widgets/preview/list/list_preview_body.dart';
 import 'package:media_tool/ui/features/download/views/download/widgets/preview/photo_selection_grid.dart';
 import 'package:media_tool/ui/features/download/views/download/widgets/preview/preview_header.dart';
@@ -72,14 +73,9 @@ class const MediaPreviewBody({super.key, required final VoidCallback onDownload}
             options: info.videoOptions,
             selectedIndex: state.optionIndex,
             onSelected: notifier.selectOption,
+            iphoneCompatible: state.iphoneCompatible,
           ),
-          AppSwitchTile(
-            title: SettingsMessages.iphoneCompatible,
-            subtitle: SettingsMessages.iphoneCompatibleBody,
-            icon: Symbols.phone_iphone_rounded,
-            value: state.iphoneCompatible,
-            onChanged: notifier.setIphoneCompatible,
-          ),
+          const IphoneOption(),
           if (state.needsReencode) const ReencodeHint(),
         ] else
           AudioQualityChips(selected: state.audioQuality, onSelected: notifier.selectAudioQuality),

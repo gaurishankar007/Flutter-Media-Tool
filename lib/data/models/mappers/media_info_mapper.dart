@@ -12,12 +12,25 @@ abstract final class MediaInfoMapper {
 
   static MediaInfo fromDto(ProbeResponseDto dto, {required String url, required Site site}) {
     final duration = dto.duration;
-    final videos = dto.formats.where((format) => format.hasVideo).toList();
-    final audios = dto.formats.where((format) => format.isAudioOnly).toList();
+    // Sizes come from the files yt-dlp would download: direct HTTP(S) ones
+    // when there are any (YouTube's HLS copies are 2–4× bigger by bitrate).
+    final direct = dto.formats.where((format) => format.isDirect).toList();
+    final pool = direct.any((format) => format.hasVideo) ? direct : dto.formats;
+    final videos = pool.where((format) => format.hasVideo).toList();
+    final audios = pool.where((format) => format.isAudioOnly && !format.isDrc).toList();
     final bestAudio = audios.isEmpty
         ? null
         : audios.reduce((a, b) => (a.abr ?? a.tbr ?? 0) >= (b.abr ?? b.tbr ?? 0) ? a : b);
-    final audioBytes = bestAudio?.sizeFor(duration) ?? 0;
+    final m4aAudios = audios.where((format) => format.ext == 'm4a').toList();
+    final m4aAudio = m4aAudios.isEmpty
+        ? bestAudio
+        : m4aAudios.reduce((a, b) => (a.abr ?? a.tbr ?? 0) >= (b.abr ?? b.tbr ?? 0) ? a : b);
+
+    int? withAudio(FormatDto video, FormatDto? audio) => switch (video.sizeFor(duration)) {
+      null => null,
+      final bytes when video.hasAudio => bytes,
+      final bytes => bytes + (audio?.sizeFor(duration) ?? 0),
+    };
 
     final options = <VideoOption>[];
     for (final tier in _tiers) {
@@ -27,14 +40,17 @@ abstract final class MediaInfoMapper {
       if (inTier.isEmpty) {
         continue;
       }
-      final best = inTier.reduce((a, b) => (a.tbr ?? 0) >= (b.tbr ?? 0) ? a : b);
-      final videoBytes = best.sizeFor(duration);
+      final original = inTier.reduce(_preferred);
+      final h264 = inTier.where((f) => f.isH264).toList();
+      final originalBytes = withAudio(original, bestAudio);
       options.add(
         VideoOption(
           height: inTier.map((f) => f.height!).reduce((a, b) => a > b ? a : b),
           resolution: tier,
-          sizeBytes: videoBytes == null ? null : videoBytes + (best.hasAudio ? 0 : audioBytes),
-          hasH264: inTier.any((f) => f.isH264),
+          sizeBytes: originalBytes,
+          // No H.264 here: the original is re-encoded, so its size is the best guess.
+          iphoneSizeBytes: h264.isEmpty ? originalBytes : withAudio(h264.reduce(_preferred), m4aAudio),
+          hasH264: h264.isNotEmpty,
         ),
       );
     }
@@ -45,7 +61,15 @@ abstract final class MediaInfoMapper {
     }
     if (options.isNotEmpty) {
       final top = options.first;
-      options.insert(0, VideoOption(sizeBytes: top.sizeBytes, hasH264: top.hasH264, resolution: top.resolution));
+      options.insert(
+        0,
+        VideoOption(
+          sizeBytes: top.sizeBytes,
+          iphoneSizeBytes: top.iphoneSizeBytes,
+          hasH264: top.hasH264,
+          resolution: top.resolution,
+        ),
+      );
     }
 
     return MediaInfo(
@@ -60,6 +84,17 @@ abstract final class MediaInfoMapper {
       audioKbps: bestAudio?.abr ?? bestAudio?.tbr,
       previewStream: _previewStream(dto.formats),
     );
+  }
+
+  /// The format yt-dlp's default sort would pick of two: taller, then higher
+  /// frame rate, then the preferred codec, then the higher bitrate.
+  static FormatDto _preferred(FormatDto a, FormatDto b) {
+    final byHeight = (a.height ?? 0).compareTo(b.height ?? 0);
+    final byFps = (a.fps ?? 0).compareTo(b.fps ?? 0);
+    final byCodec = a.codecRank.compareTo(b.codecRank);
+    final byBitrate = (a.tbr ?? 0).compareTo(b.tbr ?? 0);
+    final order = [byHeight, byFps, byCodec, byBitrate].firstWhere((value) => value != 0, orElse: () => 0);
+    return order >= 0 ? a : b;
   }
 
   /// The best progressive format up to 720p.

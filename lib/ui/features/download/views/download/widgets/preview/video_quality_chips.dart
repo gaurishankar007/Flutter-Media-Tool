@@ -13,6 +13,9 @@ class const VideoQualityChips({
   required final List<VideoOption> options,
   required final int selectedIndex,
   required final ValueChanged<int> onSelected,
+
+  /// Sizes follow the iPhone-compatible switch (H.264 vs the original codecs).
+  final bool iphoneCompatible = false,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -31,7 +34,7 @@ class const VideoQualityChips({
                     DownloadMessages.best
                   else
                     DownloadMessages.resolution(option.resolution ?? option.height!),
-                  if (option.sizeBytes case final size?) FormatUtils.bytes(size),
+                  if (option.sizeFor(iphoneCompatible: iphoneCompatible) case final size?) FormatUtils.bytes(size),
                 ].join(' · '),
                 selected: index == selectedIndex,
                 onSelected: () => onSelected(index),

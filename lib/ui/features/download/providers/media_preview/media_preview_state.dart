@@ -88,7 +88,7 @@ final class const MediaPreviewState({
   int? get estimatedBytes => switch (kind) {
     .audio when info?.durationSeconds != null => info!.durationSeconds! * audioQuality.kbps * 1000 ~/ 8,
     .audio => null,
-    _ => selectedOption?.sizeBytes,
+    _ => selectedOption?.sizeFor(iphoneCompatible: iphoneCompatible),
   };
 
   MediaPreviewState copyWith({

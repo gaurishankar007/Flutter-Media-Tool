@@ -36,7 +36,9 @@ library;
 ///     DownloadMessages.estimatedSize (playlist / channel size estimate).
 /// 17: added EngineMessages.downloadEndedEarly / convertEndedEarly (files cut short) and
 ///     NotificationMessages (job notifications).
-const kMessagesVersion = 17;
+/// 18: added DownloadMessages.playsOnIphone (compact iPhone option on Android, Windows and Linux)
+///     and the Recent previews strings (DownloadMessages.recent, openedAgo, …).
+const kMessagesVersion = 18;
 
 /// System notifications for running and finished jobs.
 abstract final class NotificationMessages {
@@ -196,6 +198,8 @@ abstract final class DownloadMessages {
     _ => '${pixels}p',
   };
   static String kbps(int kbps) => '$kbps kbps';
+  /// Android, Windows, Linux: opt into iPhone-compatible video on the preview.
+  static const playsOnIphone = 'Plays on iPhone';
   static const reencodeHint = 'This quality is converted for iPhone after downloading, which takes a while on a phone.';
   static String download(String? size) => size == null ? 'Download' : 'Download · $size';
 
@@ -242,6 +246,23 @@ abstract final class DownloadMessages {
   static const downloads = 'Downloads';
   static const emptyTitle = 'No downloads yet';
   static const emptyBody = 'Paste a link above to get started. Finished downloads show up here, ready to share.';
+
+  /// Recent previews section on the Download screen.
+  static const recent = 'Recent';
+  static const clearRecent = 'Clear';
+  static const removeRecent = 'Remove from recent';
+  static const showLessRecent = 'Show less';
+  static String showAllRecent(int count) => 'Show all ($count)';
+
+  /// Recent preview row: when it was last opened. {date} is used after a week.
+  static String openedAgo(Duration since, String date) => switch (since) {
+    Duration(inMinutes: < 1) => 'Just now',
+    Duration(inHours: < 1) => '${since.inMinutes} min ago',
+    Duration(inDays: < 1) => '${since.inHours} h ago',
+    Duration(inDays: 1) => 'Yesterday',
+    Duration(inDays: < 7) => '${since.inDays} days ago',
+    _ => date,
+  };
 
   /// Preview of a YouTube playlist or channel: loading, and a link with nothing to download.
   static const loadingList = 'Reading the list of videos…';
