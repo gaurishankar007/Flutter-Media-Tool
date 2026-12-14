@@ -17,7 +17,7 @@ permissions:
 
 # Kept in sync with the local toolchain by the `release` Claude skill (.claude/skills/release).
 env:
-  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_VERSION: '3.50.2'
   JAVA_VERSION: '25'
   VERSION: ${{ inputs.version || github.ref_name }}
 

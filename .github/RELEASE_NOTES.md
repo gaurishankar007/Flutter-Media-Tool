@@ -1,13 +1,6 @@
-## What's new
-
-- New look: a blue-to-purple "Royal" theme (no more pink), in dark and light mode.
-- New app icon: a stack of video, photo and audio cards with a download card in front, sharper at every size.
-- Notifications for every download, conversion and tool: you're told when a job finishes or fails while the app is in the background.
-- Android: conversions and tools also run in the background notification, with a Cancel button.
-- The screen stays on while a job is running, so long downloads aren't cut off by auto-lock.
-- Tools tab is now a grid, with PDF tools last.
-- RAM and storage speed tests give steadier results from run to run.
-
-## Fixes
-
-- Downloads or conversions that stop early (for example when iOS stops the app in the background) now show as failed with a Retry, instead of saving a shortened video to the Library.
+- iPhone: download the app from the release and install it with SideStore or AltStore (no Mac needed).
+- Recent: links you previewed are listed on the Download page, so you can open them again and download again after something went wrong.
+- The quality sizes in the preview are now accurate (they were 2–4× too big for YouTube) and follow the iPhone-compatible switch.
+- iPhone-compatible video is now on by default only on iPhone and Mac; on Android, Windows and Linux a "Plays on iPhone" option is on the preview.
+- The download speed is steadier.
+- yt-dlp update checks no longer fail on mobile networks, so engine updates are offered again.
