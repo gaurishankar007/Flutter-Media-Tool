@@ -85,13 +85,14 @@ The video and PDF editors are full-screen pages built on `EditorScaffold`:
 
 - **Before anything is picked** they show the usual pick tiles (From Library / Photos / Files). The job panel and result are the same as in the [tool screen](#tool-screen).
 - **`EditorTopBar`** has ✕ **Exit**, Undo, Redo and **Save**. Exit asks first ("Exit without saving?"), then drops the edit and the working copies. Going back instead keeps the edit: the providers are keep-alive.
+- **System use:** the top bar shows the device's CPU, GPU and RAM load (`SystemUsageStrip`), between the buttons on wide windows and in a row below them on phones. The tool, job and Convert screens show it under their title. See [System](system.md#usage-in-the-tools).
 - **Undo / redo** cover every change to the timeline or the pages. Undo stops at the first picked files: it never empties the editor or leaves it.
 - **Save** opens a sheet with the output options; its button starts the job.
 - Items deleted in the Library leave the edit and its history, so a save never reads a missing file.
 
 ## Video Editor
 
-`VideoEditorScreen` edits a `VideoEdit` (`lib/domain/models/video_edit.dart`): a video lane and two audio lanes of `TimelineClip`s.
+`VideoEditorScreen` edits a `VideoEdit` (`lib/domain/models/video_edit.dart`): a video lane and two audio lanes of `TimelineClip`s, and the `TextOverlay`s on top.
 
 - **Video lane:** clips always follow each other without gaps, overlapping only in a transition. Trim with the handles, split at the playhead, reorder, delete, add more videos.
 - **Sound:** each clip has its own volume and Mute; a lane's speaker button turns the whole lane off. **Audio 1** and **Audio 2** take sound files that can be moved, trimmed and split; sounds in one lane never overlap (`placed` finds the nearest free spot). Sound that goes on after the video is cut off.
@@ -101,12 +102,17 @@ The video and PDF editors are full-screen pages built on `EditorScaffold`:
   - Styles: Crossfade, Fade through black, Slide, Slide back, Wipe, Soft wipe, Swipe up / down, Whip pan, Whip up, Zoom in, Flash, Glitch, Blur, Circle, Clock, Doors, Shutter, Iris, Box, Squeeze, Blinds, Black and white.
   - The transition belongs to the clip that comes in, and is ignored while that clip is first. The second half of a split starts without one.
   - Both clips show at once, so the video gets shorter by the overlap, at most half of either clip (`VideoEdit.overlapOf`). Added sound stays where it is. The clips' own sound crossfades.
+- **Text** (`TextOverlay`, `lib/domain/models/text_overlay.dart`): **Add text** opens `editor_text_sheet.dart` with four starting points: Title, Subtitle, Caption and Watermark (shown for the whole video).
+  - **Style** (`TextLook`): Outline, Shadow, Dark box, Colour label, Neon, See-through. Also 10 colours, 4 fonts, size, and a position (seven presets, or drag it on the preview; pinch to resize).
+  - **Animation** (`TextMotion`): None, Fade, Slide up, Pop, Typing, Word by word. A looping sample in the sheet shows it.
+  - Each text has its own tile in the **Text** lane: drag it to move it, drag its ends to change how long it shows. Texts that overlap in time get their own row (`VideoEdit.textRows`).
+  - `TextOverlayArt` (`lib/core/utils/`) draws the text for both the preview and the export, so they match, including emoji and non-Latin scripts. A text left blank is removed.
 - **Timeline:** filmstrips and waveforms (`TimelineArt`, made by ffmpeg in the background), a ruler, a playhead, and zoom.
 - **Playback** (`EditorPlayback`) plays the edit without rendering it: one player per video (at most 3 open, phones have few hardware decoders) and one per added sound, sought and silenced as the playhead passes. The preview and the export both place pictures with `VideoEdit.pictureOf`, so they match. In a transition the leaving clip leads the clock and the one coming in follows on its own player (a file on both sides gets a second one); `TransitionPicture` draws the look with the maths of the export's filters (glitch and blurs are close, not exact; Clock has a hard edge). Linux has no player: a note says the clip can't be played, but editing and saving work.
-- **Layout** follows `ScreenType`: the panes are arranged for phone, tablet and desktop widths.
+- **Layout** (`EditorWorkspace`): wide windows have a side panel for settings and tools. Phones and small tablets stack the preview over the timeline (`EditorStack`), with the tools always pinned at the bottom; only the timeline and settings scroll on short screens. A phone on its side shows the preview next to the timeline.
 - **Shortcuts** (desktop): Space plays / pauses, S splits, Delete / Backspace removes, ← → step 0.1 s (1 s with Shift), ⌘Z / Ctrl+Z undoes, with Shift redoes.
 
-The save sheet offers **One video** or **Separate videos** (several clips, no added sound and no transitions). **Frame-exact cut** appears when the streams could be copied; otherwise a note says the video is re-encoded.
+The save sheet offers **One video** or **Separate videos** (several clips, no added sound, transitions or text). **Frame-exact cut** appears when the streams could be copied; otherwise a note says the video is re-encoded.
 
 ## PDF Editor
 
@@ -153,7 +159,7 @@ All are keep-alive, so picks, edits and jobs survive leaving the screen.
 
 | Provider | Owns | Key methods |
 | --- | --- | --- |
-| `videoEditorProvider` (`VideoEditorNotifier`) | `VideoEdit`, selected clip, timeline art, undo / redo | `pickVideos()`, `pickAudio(lane, at)`, `split(at)`, `trim()`, `moveSound()`, `moveSelected()`, `removeSelected()`, `setVolume()`, `frameClip()`, `rotateSelected()`, `flipSelectedHorizontally()`, `flipSelectedVertically()`, `setTransition()`, `useTransitionEverywhere()`, `setShape()`, `setFills()`, `toggleLane()`, `setSeparate()`, `setExact()`, `undo()`, `redo()`, `clear()` |
+| `videoEditorProvider` (`VideoEditorNotifier`) | `VideoEdit`, selected clip or text, timeline art, undo / redo | `pickVideos()`, `pickAudio(lane, at)`, `split(at)`, `trim()`, `moveSound()`, `moveSelected()`, `removeSelected()`, `setVolume()`, `frameClip()`, `rotateSelected()`, `flipSelectedHorizontally()`, `flipSelectedVertically()`, `setTransition()`, `useTransitionEverywhere()`, `addText()`, `changeText()`, `removeText()`, `setShape()`, `setFills()`, `toggleLane()`, `setSeparate()`, `setExact()`, `undo()`, `redo()`, `clear()` |
 | `pdfEditorProvider` (`PdfEditorNotifier`) | Pages, selection, locked PDFs, page thumbnails, `PdfExport`, undo / redo | `pick()`, `unlock()`, `removeLocked()`, `toggle()`, `toggleAll()`, `rotateSelected()`, `moveSelected()`, `deleteSelected()`, `drop(id, target:)`, `changeExport()`, `undo()`, `redo()`, `clear()` |
 | `toolSourcesProvider(tool)` (family) | The picked `LocalMediaInfo`s in order | `pick()`, `pickFromLibrary()`, `remove()`, `reorder()`, `clear()` |
 | `toolOptionsProvider(tool)` (family) | The options, and the `ToolRequest` or `problem` they make | `change(edit)`, `setRange()`, `setRangeStart()`, `setRangeEnd()`, `rotateImage()` |
@@ -203,6 +209,7 @@ flowchart LR
   - **Stream copy** when each output is one clip with its sound as it is or gone, and not turned, flipped or reframed. Cuts land on keyframes unless **Frame-exact cut** is on. The container is kept, except AVI / 3GP → MKV and M4V → MP4.
   - **Picture copied, sound redone** when only the sound of one whole H.264 / HEVC video changes.
   - **Re-encode** otherwise: one `editVideo` command, tried encoder by encoder. Clips from different files take the first one's frame (or the chosen shape) at 30 fps; transitions also make it 30 fps.
+  - **Text:** `TextOverlayRenderer` (`lib/data/services/platform/`) first draws each text as PNG pictures at the output's size (a still one is a single picture, an animated one a short sequence) into the job's work folder; the same command lays them over the video.
   - Neighbouring clips that only were split are joined again first (`joinedVideo`).
 - **Video to GIF:** one pass with `palettegen` / `paletteuse`.
 - **Images to GIF:** each image → JPG (platform decoder) → `fitFrame` on a white canvas → `gifFromFrames`.
@@ -229,7 +236,7 @@ flowchart LR
 
 ## Not Built
 
-- **Video:** transitions, text, filters and speed changes.
+- **Video:** filters and speed changes.
 - **AI upscale and remove background:** they need ML models plus native inference on each platform. Plan them as their own project.
 - **Protect PDF:** pdfrx and `pdf` can remove a password but not write encryption.
 - **Word ↔ PDF, zip / unzip:** skipped.

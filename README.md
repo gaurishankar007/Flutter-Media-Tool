@@ -24,23 +24,28 @@ Get the latest version from the **[Releases page](https://github.com/gaurishanka
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/download.png" alt="Download tab with a pasted YouTube link" width="260"><br><sub><b>Paste a link</b></sub></td>
-    <td align="center"><img src="docs/screenshots/preview.png" alt="Preview sheet with quality choices" width="260"><br><sub><b>Preview and pick a quality</b></sub></td>
-    <td align="center"><img src="docs/screenshots/downloading.png" alt="Download in progress with speed and ETA" width="260"><br><sub><b>Download progress</b></sub></td>
+    <td align="center"><img src="docs/screenshots/download.png" alt="Download tab looking up a pasted YouTube link" width="260"><br><sub><b>Paste a link</b></sub></td>
+    <td align="center"><img src="docs/screenshots/preview.png" alt="Preview of a YouTube video" width="260"><br><sub><b>Preview and pick a quality</b></sub></td>
+    <td align="center"><img src="docs/screenshots/downloading.png" alt="Download in progress with speed and time left" width="260"><br><sub><b>Download progress</b></sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/library.png" alt="Library grid with filters" width="260"><br><sub><b>Library</b></sub></td>
-    <td align="center"><img src="docs/screenshots/tools.png" alt="Tools tab with convert, PDF and GIF tools" width="260"><br><sub><b>Tools: convert, PDF, GIF, video</b></sub></td>
-    <td align="center"><img src="docs/screenshots/system.png" alt="System page with RAM, CPU, GPU and network stats" width="260"><br><sub><b>System stats</b></sub></td>
+    <td align="center"><img src="docs/screenshots/library.png" alt="Library grid with videos, photos and PDFs" width="260"><br><sub><b>Library</b></sub></td>
+    <td align="center"><img src="docs/screenshots/tools.png" alt="Tools tab with five tools" width="260"><br><sub><b>Tools</b></sub></td>
+    <td align="center"><img src="docs/screenshots/video_editor.png" alt="Video editor with clips, transitions and text on a timeline" width="260"><br><sub><b>Video editor</b></sub></td>
   </tr>
   <tr>
+    <td align="center"><img src="docs/screenshots/text.png" alt="Text styles, colours, fonts and animations" width="260"><br><sub><b>Titles, captions, watermarks</b></sub></td>
+    <td align="center"><img src="docs/screenshots/image_editor.png" alt="Image editor with a square crop" width="260"><br><sub><b>Image editor</b></sub></td>
+    <td align="center"><img src="docs/screenshots/pdf_editor.png" alt="PDF editor with pages from PDFs and images" width="260"><br><sub><b>PDF editor</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/convert.png" alt="A compression running, with CPU, GPU and RAM use" width="260"><br><sub><b>Convert and compress</b></sub></td>
+    <td align="center"><img src="docs/screenshots/system.png" alt="System page with network, battery, RAM and CPU" width="260"><br><sub><b>System stats</b></sub></td>
     <td align="center"><img src="docs/screenshots/settings.png" alt="Settings with default qualities and toggles" width="260"><br><sub><b>Settings</b></sub></td>
-    <td align="center"><img src="docs/screenshots/convert.png" alt="Convert screen with file sources and formats" width="260"><br><sub><b>Convert and compress</b></sub></td>
-    <td></td>
   </tr>
 </table>
 
-<sub>Screenshots from the macOS app (2.1; Tools and System look different since then). Android and iOS use the same design with a bottom bar.</sub>
+<sub>Screenshots from the macOS app. Android and iOS use the same design with a bottom bar. The videos shown are Blender Studio's open movies <i>Spring</i>, <i>Coffee Run</i> and <i>Big Buck Bunny</i> (CC BY, © Blender Foundation).</sub>
 
 ---
 
@@ -76,7 +81,7 @@ Get the latest version from the **[Releases page](https://github.com/gaurishanka
 | Manage your downloads | Use the **Library**: search, filter, sort, view or play, then Save to Photos, Save to Files, save many (or the whole Library) to a folder, Share or Delete |
 | Convert a file | Video ↔ MP4 / MKV / WebM / MOV, video → MP3 / M4A, image ↔ JPG / PNG / WebP / HEIC |
 | Shrink a file | Video: quality presets, a max resolution or "aim for about N MB". Image: resize, set quality, strip metadata |
-| Edit videos | Trim, split, reorder and merge clips on a timeline, change or remove their sound, add music or a voice-over on two more tracks, reframe for Reels, TikTok, YouTube or Instagram, rotate, flip, zoom in, add transitions, and save one video or separate clips |
+| Edit videos | Trim, split, reorder and merge clips on a timeline, change or remove their sound, add music or a voice-over on two more tracks, reframe for Reels, TikTok, YouTube or Instagram, rotate, flip, zoom in, add transitions, put titles, captions or a watermark on top, and save one video or separate clips |
 | Edit PDFs | Mix pages from PDFs and images, reorder, rotate and delete them, remove a password, compress, and save as one PDF, several PDFs or images |
 | Make GIFs | Video → GIF, images → GIF, GIF → MP4 |
 | Edit an image | Resize or enlarge (25–400 %), rotate, flip, crop to 1:1 / 4:5 / 3:2 / 16:9 / 9:16 |
@@ -135,7 +140,7 @@ Five cards. Pick files from the **Library**, **Photos** or **Files**, make your 
 | Card | What it does |
 |---|---|
 | Convert & compress | The converter below |
-| Video editor | A timeline to trim, split, reorder and merge clips. Volume or mute per clip, two tracks for added sound, shapes (16:9, 9:16, 4:5, 1:1, 21:9) that fill or fit, rotate, flip, zoom, 23 transitions (crossfade, whip pan, glitch, flash and more), undo and redo. Saves one video or separate clips |
+| Video editor | A timeline to trim, split, reorder and merge clips. Volume or mute per clip, two tracks for added sound, shapes (16:9, 9:16, 4:5, 1:1, 21:9) that fill or fit, rotate, flip, zoom, 23 transitions (crossfade, whip pan, glitch, flash and more), animated titles, subtitles, captions and watermarks, undo and redo. Saves one video or separate clips |
 | PDF editor | Pages from any PDFs and images in one grid: select, drag, rotate, delete, unlock, undo and redo. Saves one PDF, several PDFs or images, with optional compression (pages become images) |
 | GIF maker | Video to GIF, images to GIF, GIF to MP4 |
 | Image editor | Rotate, flip, crop and resize (25–400 %) in one go, as JPG or PNG |

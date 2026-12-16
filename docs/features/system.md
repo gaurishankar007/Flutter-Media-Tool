@@ -102,12 +102,23 @@ The iOS and macOS `SystemMonitor.swift` files are identical copies (GPU and powe
 
 **Polling only while visible.** `SystemScreen` watches the provider only while its route is the current one and the app is visible (`resumed` or `inactive`, `isAppVisible`). Otherwise it doesn't watch, the autoDispose notifier is disposed and its timer stops. The metric list is cached in the repository, so coming back doesn't flash the layout.
 
+## Usage in the Tools
+
+`SystemUsageStrip` (`lib/ui/features/system/widgets/`) is a small row of `UsageMeter`s (name, percent, thin bar; amber from 90 %) in the video and PDF editors, the GIF maker, the image editor and Convert.
+
+- `systemUsageProvider` (`SystemUsageNotifier`, `.autoDispose`) polls `sample()` every 1 s and stops after 3 failures in a row. It runs only while the strip is on screen, so a covered page or a hidden app doesn't poll; the strip keeps the last values meanwhile.
+- Only live loads are shown: CPU, GPU and RAM on macOS; CPU and RAM on iOS and Windows; CPU and RAM on Linux, plus GPU where the driver reports it; **RAM only on Android**, which hides CPU and GPU load from apps.
+- The numbers are for the whole device, not just Media Tool.
+
 ## Screen
 
 ```text
 system/
   models/ monitor_visibility.dart, system_metric_display.dart   # label, body, icon, value formatting
-  providers/system_monitor/ system_monitor_notifier.dart, system_monitor_state.dart
+  providers/
+    system_monitor/ system_monitor_notifier.dart, system_monitor_state.dart
+    system_usage/   system_usage_notifier.dart, system_usage_state.dart
+  widgets/ system_usage_strip.dart, usage_meter.dart              # shown in the tools
   views/system/
     system_screen.dart
     widgets/ metric_cards_grid.dart, system_metric_card.dart, gauge_metric_card.dart, bar_metric_card.dart,

@@ -6,7 +6,7 @@ Change a file's format, or make it smaller. It's the first card of the [Tools](t
 
 ## Screens and Widgets
 
-Everything happens on one screen (`ConvertScreen`, `ConvertRoute` at `/tools/convert`), pushed above the tabs from the Tools hub's **Convert & compress** card or a Library item's **Convert** action. It has a back button; there is no separate result route.
+Everything happens on one screen (`ConvertScreen`, `ConvertRoute` at `/tools/convert`), pushed above the tabs from the Tools hub's **Convert & compress** card or a Library item's **Convert** action. It has a back button; there is no separate result route. The device's CPU, GPU and RAM load shows under the title (`SystemUsageStrip`, see [System](system.md#usage-in-the-tools)).
 
 ```text
 convert/

@@ -226,7 +226,7 @@ Grid of `MediaCard`s (2 columns on phones, adaptive on wider screens), filter ch
 
 ### Tools
 
-One grid of five cards (icon, name, a few words): **Convert & compress**, **Video editor**, **GIF maker**, **PDF editor**, **Image editor**. The two editors are full-screen workspaces with one top bar (Exit, Undo, Redo, Save), a toolbar and a save sheet. The smaller tools follow one pattern: **1. Pick** (From Library · From Photos · From Files tiles; a reorderable list once picked) → **2. Options** (`ChoiceSection` chip rows, sliders, switches; a note when something needs fixing; the start button pinned at the bottom) → **3. Run** (`JobCard`) → **4. Result** inline (thumbnails, size before → after, Open / Share / Done). See [Tools](../features/tools.md).
+One grid of five cards (icon, name, a few words): **Convert & compress**, **Video editor**, **GIF maker**, **PDF editor**, **Image editor**. The two editors are full-screen workspaces with one top bar (Exit, Undo, Redo, Save), a toolbar and a save sheet. Every tool shows a quiet CPU / GPU / RAM row (`SystemUsageStrip`). The smaller tools follow one pattern: **1. Pick** (From Library · From Photos · From Files tiles; a reorderable list once picked) → **2. Options** (`ChoiceSection` chip rows, sliders, switches; a note when something needs fixing; the start button pinned at the bottom) → **3. Run** (`JobCard`) → **4. Result** inline (thumbnails, size before → after, Open / Share / Done). See [Tools](../features/tools.md).
 
 ### Convert
 
