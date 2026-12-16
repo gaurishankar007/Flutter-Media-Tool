@@ -98,6 +98,9 @@ The video and PDF editors are full-screen pages built on `EditorScaffold`:
 - **Sound:** each clip has its own volume and Mute; a lane's speaker button turns the whole lane off. **Audio 1** and **Audio 2** take sound files that can be moved, trimmed and split; sounds in one lane never overlap (`placed` finds the nearest free spot). Sound that goes on after the video is cut off.
 - **Frame** (`VideoShape`): Original, 16:9, 21:9, 9:16, 4:5, 1:1, with **Fill** (cut off what sticks out) or **Fit** (black bars). Each clip can be zoomed 1–4× and moved: pinch or drag on the preview, or use the Zoom slider.
 - **Rotate and flip:** Rotate left / right, **Mirror** (left to right) and **Flip** (top to bottom) for the selected clip. A clip stores one form of each result: `quarterTurns`, then `mirrored`. The part in view stays in view, and the filmstrip turns too. With the Original shape, the frame follows the first clip as it shows; clips that don't match get black bars (`mixesShapes`).
+- **Filters** (`VideoFilter`, `lib/domain/models/video_filter.dart`): **Filter** in the toolbar opens `EditorFilterSheet` for the selected clip (else the one under the playhead): 21 looks shown on the clip's still, a strength (10–100 %) and **Use on all clips**. On phones the looks are one row to swipe, and the page behind isn't dimmed, so the video stays in view.
+  - Looks: Vivid, Bright, Warm, Cool, Golden hour, Yellow, Green, Teal, Blue, Purple, Pink, Red, Cinema, Moody, Neon, Faded, Vintage, Sepia, Black & white, Noir, Negative.
+  - A look is one colour matrix (`VideoFilter.matrix`), used by the preview and filmstrip (`FilteredPicture`) and by the export, so they match. Black bars and texts aren't filtered.
 - **Transitions** (`VideoTransition`): the round button where two clips meet, or **Transition** in the toolbar, opens `EditorTransitionSheet`: the style, its length (0.3–2 s) and **Use between all clips** (3 clips or more). A choice plays at once (`EditorPlayback.playRange`).
   - Styles: Crossfade, Fade through black, Slide, Slide back, Wipe, Soft wipe, Swipe up / down, Whip pan, Whip up, Zoom in, Flash, Glitch, Blur, Circle, Clock, Doors, Shutter, Iris, Box, Squeeze, Blinds, Black and white.
   - The transition belongs to the clip that comes in, and is ignored while that clip is first. The second half of a split starts without one.
@@ -159,7 +162,7 @@ All are keep-alive, so picks, edits and jobs survive leaving the screen.
 
 | Provider | Owns | Key methods |
 | --- | --- | --- |
-| `videoEditorProvider` (`VideoEditorNotifier`) | `VideoEdit`, selected clip or text, timeline art, undo / redo | `pickVideos()`, `pickAudio(lane, at)`, `split(at)`, `trim()`, `moveSound()`, `moveSelected()`, `removeSelected()`, `setVolume()`, `frameClip()`, `rotateSelected()`, `flipSelectedHorizontally()`, `flipSelectedVertically()`, `setTransition()`, `useTransitionEverywhere()`, `addText()`, `changeText()`, `removeText()`, `setShape()`, `setFills()`, `toggleLane()`, `setSeparate()`, `setExact()`, `undo()`, `redo()`, `clear()` |
+| `videoEditorProvider` (`VideoEditorNotifier`) | `VideoEdit`, selected clip or text, timeline art, undo / redo | `pickVideos()`, `pickAudio(lane, at)`, `split(at)`, `trim()`, `moveSound()`, `moveSelected()`, `removeSelected()`, `setVolume()`, `frameClip()`, `rotateSelected()`, `flipSelectedHorizontally()`, `flipSelectedVertically()`, `setTransition()`, `useTransitionEverywhere()`, `setFilter()`, `useFilterEverywhere()`, `addText()`, `changeText()`, `removeText()`, `setShape()`, `setFills()`, `toggleLane()`, `setSeparate()`, `setExact()`, `undo()`, `redo()`, `clear()` |
 | `pdfEditorProvider` (`PdfEditorNotifier`) | Pages, selection, locked PDFs, page thumbnails, `PdfExport`, undo / redo | `pick()`, `unlock()`, `removeLocked()`, `toggle()`, `toggleAll()`, `rotateSelected()`, `moveSelected()`, `deleteSelected()`, `drop(id, target:)`, `changeExport()`, `undo()`, `redo()`, `clear()` |
 | `toolSourcesProvider(tool)` (family) | The picked `LocalMediaInfo`s in order | `pick()`, `pickFromLibrary()`, `remove()`, `reorder()`, `clear()` |
 | `toolOptionsProvider(tool)` (family) | The options, and the `ToolRequest` or `problem` they make | `change(edit)`, `setRange()`, `setRangeStart()`, `setRangeEnd()`, `rotateImage()` |
@@ -206,7 +209,7 @@ flowchart LR
 `MediaToolRunner` takes the shared `FfmpegSlot` first (see [Media Engine](../engine/media_engine.md#concurrency)). Arguments come from `FfmpegCommandBuilder` (commands in [ffmpeg Recipes](../engine/ffmpeg_recipes.md#tools)).
 
 - **Video editor:**
-  - **Stream copy** when each output is one clip with its sound as it is or gone, and not turned, flipped or reframed. Cuts land on keyframes unless **Frame-exact cut** is on. The container is kept, except AVI / 3GP → MKV and M4V → MP4.
+  - **Stream copy** when each output is one clip with its sound as it is or gone, and not turned, flipped, filtered or reframed. Cuts land on keyframes unless **Frame-exact cut** is on. The container is kept, except AVI / 3GP → MKV and M4V → MP4.
   - **Picture copied, sound redone** when only the sound of one whole H.264 / HEVC video changes.
   - **Re-encode** otherwise: one `editVideo` command, tried encoder by encoder. Clips from different files take the first one's frame (or the chosen shape) at 30 fps; transitions also make it 30 fps.
   - **Text:** `TextOverlayRenderer` (`lib/data/services/platform/`) first draws each text as PNG pictures at the output's size (a still one is a single picture, an animated one a short sequence) into the job's work folder; the same command lays them over the video.
@@ -236,7 +239,7 @@ flowchart LR
 
 ## Not Built
 
-- **Video:** filters and speed changes.
+- **Video:** speed changes.
 - **AI upscale and remove background:** they need ML models plus native inference on each platform. Plan them as their own project.
 - **Protect PDF:** pdfrx and `pdf` can remove a password but not write encryption.
 - **Word ↔ PDF, zip / unzip:** skipped.

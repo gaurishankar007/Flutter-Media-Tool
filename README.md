@@ -81,7 +81,7 @@ Get the latest version from the **[Releases page](https://github.com/gaurishanka
 | Manage your downloads | Use the **Library**: search, filter, sort, view or play, then Save to Photos, Save to Files, save many (or the whole Library) to a folder, Share or Delete |
 | Convert a file | Video ↔ MP4 / MKV / WebM / MOV, video → MP3 / M4A, image ↔ JPG / PNG / WebP / HEIC |
 | Shrink a file | Video: quality presets, a max resolution or "aim for about N MB". Image: resize, set quality, strip metadata |
-| Edit videos | Trim, split, reorder and merge clips on a timeline, change or remove their sound, add music or a voice-over on two more tracks, reframe for Reels, TikTok, YouTube or Instagram, rotate, flip, zoom in, add transitions, put titles, captions or a watermark on top, and save one video or separate clips |
+| Edit videos | Trim, split, reorder and merge clips on a timeline, change or remove their sound, add music or a voice-over on two more tracks, reframe for Reels, TikTok, YouTube or Instagram, rotate, flip, zoom in, add colour filters and transitions, put titles, captions or a watermark on top, and save one video or separate clips |
 | Edit PDFs | Mix pages from PDFs and images, reorder, rotate and delete them, remove a password, compress, and save as one PDF, several PDFs or images |
 | Make GIFs | Video → GIF, images → GIF, GIF → MP4 |
 | Edit an image | Resize or enlarge (25–400 %), rotate, flip, crop to 1:1 / 4:5 / 3:2 / 16:9 / 9:16 |
@@ -140,7 +140,7 @@ Five cards. Pick files from the **Library**, **Photos** or **Files**, make your 
 | Card | What it does |
 |---|---|
 | Convert & compress | The converter below |
-| Video editor | A timeline to trim, split, reorder and merge clips. Volume or mute per clip, two tracks for added sound, shapes (16:9, 9:16, 4:5, 1:1, 21:9) that fill or fit, rotate, flip, zoom, 23 transitions (crossfade, whip pan, glitch, flash and more), animated titles, subtitles, captions and watermarks, undo and redo. Saves one video or separate clips |
+| Video editor | A timeline to trim, split, reorder and merge clips. Volume or mute per clip, two tracks for added sound, shapes (16:9, 9:16, 4:5, 1:1, 21:9) that fill or fit, rotate, flip, zoom, 21 colour filters with adjustable strength, 23 transitions (crossfade, whip pan, glitch, flash and more), animated titles, subtitles, captions and watermarks, undo and redo. Saves one video or separate clips |
 | PDF editor | Pages from any PDFs and images in one grid: select, drag, rotate, delete, unlock, undo and redo. Saves one PDF, several PDFs or images, with optional compression (pages become images) |
 | GIF maker | Video to GIF, images to GIF, GIF to MP4 |
 | Image editor | Rotate, flip, crop and resize (25–400 %) in one go, as JPG or PNG |
