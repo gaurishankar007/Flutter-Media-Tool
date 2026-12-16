@@ -15,7 +15,7 @@ import 'package:media_tool/ui/core/providers/base/base_notifier.dart';
 
 part 'system_monitor_state.dart';
 
-/// Polls the device stats once a second while the System tab watches it;
+/// Polls the device stats once a second while the System page watches it;
 /// autoDispose stops the timer as soon as the tab is off screen. Storage and
 /// battery change slowly, so they're read every [slowEvery] ticks, and the
 /// app's own folder (a walk over every file) on open and every [appFilesEvery]

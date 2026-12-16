@@ -3,11 +3,11 @@ import 'package:media_tool/domain/models/convert_format.dart';
 import 'package:media_tool/domain/models/crop_rect.dart';
 import 'package:media_tool/domain/models/local_media_info.dart';
 import 'package:media_tool/domain/models/media_kind.dart';
-import 'package:media_tool/domain/models/pdf_layout.dart';
-import 'package:media_tool/domain/models/video_clip.dart';
+import 'package:media_tool/domain/models/pdf_edit.dart';
+import 'package:media_tool/domain/models/video_edit.dart';
 
-/// One run of a tool from the Tools tab. PDF tools run on PDFium (pdfrx) and
-/// the `pdf` package; GIF, video and image tools run ffmpeg.
+/// One run of a tool from the Tools tab. The PDF editor runs
+/// on PDFium; GIF, video and image tools run ffmpeg.
 /// See docs/features/tools.md.
 sealed class const ToolRequest() extends Equatable {
   /// The picked inputs, in the user's order.
@@ -20,94 +20,34 @@ sealed class const ToolRequest() extends Equatable {
   bool get usesFfmpeg => this is MediaToolRequest;
 }
 
-sealed class const PdfToolRequest() extends ToolRequest {
-  @override
-  MediaKind get outputKind => .document;
-}
-
 sealed class const MediaToolRequest() extends ToolRequest;
 
-/// Images → one PDF, a page per image.
-final class const ImagesToPdfRequest({
-  @override required final List<LocalMediaInfo> sources,
-  final PdfPaperSize paper = .a4,
-  final PdfOrientation orientation = .auto,
-  final PdfMargin margin = .small,
-}) extends PdfToolRequest {
+/// The PDF editor's pages, saved as [export] says. Runs on PDFium (pdfrx) and
+/// the `pdf` package.
+final class const EditPdfRequest({required final List<PdfEditPage> pages, final PdfExport export = const PdfExport()})
+    extends ToolRequest {
+  /// Every file the pages come from, in order of appearance.
   @override
-  List<Object?> get props => [sources, paper, orientation, margin];
-}
-
-/// A PDF → one image per page.
-final class const PdfToImagesRequest({
-  required final LocalMediaInfo source,
-  final ConvertFormat format = .jpg,
-  final PdfRenderDpi dpi = .standard,
-}) extends PdfToolRequest {
-  @override
-  List<LocalMediaInfo> get sources => [source];
+  List<LocalMediaInfo> get sources => {for (final page in pages) page.source.path: page.source}.values.toList();
 
   @override
-  MediaKind get outputKind => .photo;
+  MediaKind get outputKind => export.output == .images ? .photo : .document;
+
+  /// The PDF when [pages] are all of its pages, untouched: it needn't be
+  /// rebuilt, so its links, forms and bookmarks survive.
+  LocalMediaInfo? get untouchedPdf {
+    final source = pages.first.source;
+    final untouched =
+        !pages.first.isImage &&
+        pages.length == source.pageCount &&
+        pages.indexed.every(
+          (entry) => entry.$2.source.path == source.path && entry.$2.index == entry.$1 && entry.$2.quarterTurns == 0,
+        );
+    return untouched ? source : null;
+  }
 
   @override
-  List<Object?> get props => [source, format, dpi];
-}
-
-/// Several PDFs → one, in order.
-final class const MergePdfRequest({@override required final List<LocalMediaInfo> sources}) extends PdfToolRequest {
-  @override
-  List<Object?> get props => [sources];
-}
-
-/// A PDF → one PDF per group of pages ([groups] hold 0-based page indexes).
-final class const SplitPdfRequest({required final LocalMediaInfo source, required final List<List<int>> groups})
-    extends PdfToolRequest {
-  @override
-  List<LocalMediaInfo> get sources => [source];
-
-  @override
-  List<Object?> get props => [source, groups];
-}
-
-/// One page of an organised PDF: its 0-based index in the source and the
-/// clockwise quarter turns added to it.
-final class const PdfPageRef({required final int index, final int quarterTurns = 0}) extends Equatable {
-  PdfPageRef rotated() => PdfPageRef(index: index, quarterTurns: (quarterTurns + 1) % 4);
-
-  @override
-  List<Object?> get props => [index, quarterTurns];
-}
-
-/// A PDF with its pages reordered, rotated or removed.
-final class const OrganizePdfRequest({required final LocalMediaInfo source, required final List<PdfPageRef> pages})
-    extends PdfToolRequest {
-  @override
-  List<LocalMediaInfo> get sources => [source];
-
-  @override
-  List<Object?> get props => [source, pages];
-}
-
-/// A PDF redrawn as JPEG pages: much smaller for scans, but text can no
-/// longer be selected.
-final class const CompressPdfRequest({required final LocalMediaInfo source, final PdfCompressLevel level = .medium})
-    extends PdfToolRequest {
-  @override
-  List<LocalMediaInfo> get sources => [source];
-
-  @override
-  List<Object?> get props => [source, level];
-}
-
-/// A password-protected PDF saved without its password.
-final class const UnlockPdfRequest({required final LocalMediaInfo source, required final String password})
-    extends PdfToolRequest {
-  @override
-  List<LocalMediaInfo> get sources => [source];
-
-  @override
-  List<Object?> get props => [source, password];
+  List<Object?> get props => [pages, export];
 }
 
 /// A part of a video ([startSeconds]–[endSeconds]) → an animated GIF.
@@ -156,81 +96,70 @@ final class const GifToVideoRequest({required final LocalMediaInfo source}) exte
   List<Object?> get props => [source];
 }
 
-/// Keep the [clips] of a video ([mode] keep), or cut them out and keep the
-/// rest ([mode] remove). [clips] are sorted and merged ([VideoClip.merged]).
-/// Several kept parts are joined into one video (re-encoded, frame-exact),
-/// or saved one file each when [separate] (keep mode). A single part, or
-/// separate parts, are stream-copied (fast, cuts on keyframes) unless [exact].
-final class const TrimVideoRequest({
-  required final LocalMediaInfo source,
-  required final List<VideoClip> clips,
-  final TrimMode mode = .keep,
-  final bool separate = false,
-  final bool exact = false,
-}) extends MediaToolRequest {
+/// The video editor's timeline → one MP4: clips cut and joined, their own
+/// sound kept, lowered or removed, and up to two lanes of added sound mixed
+/// in. Streams are copied when nothing needs re-encoding.
+final class const EditVideoRequest({required final VideoEdit edit}) extends MediaToolRequest {
   @override
-  List<LocalMediaInfo> get sources => [source];
+  List<LocalMediaInfo> get sources => edit.sources;
 
   @override
   MediaKind get outputKind => .video;
 
-  /// The parts of the source that end up in the output, in order.
-  List<VideoClip> get parts => switch (mode) {
-    .keep => clips,
-    .remove => VideoClip.outside(clips, source.durationSeconds ?? 0),
-  };
+  List<TimelineClip> get clips => separate ? edit.video : edit.joinedVideo;
 
-  /// Several parts joined into one video: always re-encoded.
-  bool get joins => parts.length > 1 && !(mode == .keep && separate);
+  List<TimelineClip> get sounds => edit.heardSounds;
 
-  /// Streams are copied instead of re-encoded.
-  bool get copies => !exact && !joins;
+  double volumeOf(TimelineClip clip) => edit.volumeOf(.video, clip);
 
-  /// The length of everything kept, in seconds.
-  double get keptSeconds => parts.fold(0, (total, part) => total + part.length);
+  /// One file per clip. Added sound runs across clips, so it needs one video.
+  bool get separate => edit.savesSeparately;
+
+  bool get canSeparate => edit.canSeparate;
+
+  /// Clips from several files: all are fitted to the first one's shape.
+  bool get mixesSources => clips.any((clip) => clip.source.path != clips.first.source.path);
+
+  /// A clip is zoomed or put in another shape, so its picture is redrawn.
+  bool get reframes => clips.any(edit.reframes);
+
+  /// Each file is one clip with its sound as it is or gone, so the streams can
+  /// be copied (cuts then land on keyframes) unless exact is asked for.
+  bool get canCopy =>
+      (separate || clips.length == 1) &&
+      sounds.isEmpty &&
+      !reframes &&
+      clips.every((clip) => volumeOf(clip) == 1 || volumeOf(clip) == 0);
+
+  bool get copies => canCopy && !(edit.exact && cuts);
+
+  /// Anything shorter than its source: only then does an exact cut differ.
+  bool get cuts => clips.any((clip) => !clip.isWhole);
+
+  /// Only the sound changes on one whole video: its picture is copied.
+  bool get copiesPicture =>
+      !copies && !reframes && clips.length == 1 && clips.single.isWhole && clips.single.source.hasIphoneVideo;
+
+  /// The output would be the source as it is.
+  bool get changesNothing =>
+      clips.length == 1 &&
+      sounds.isEmpty &&
+      !reframes &&
+      clips.single.isWhole &&
+      (volumeOf(clips.single) == 1 || !clips.single.source.hasAudio);
 
   @override
-  List<Object?> get props => [source, clips, mode, separate, exact];
+  List<Object?> get props => [edit];
 }
 
-/// A video without its sound (streams copied).
-final class const MuteVideoRequest({required final LocalMediaInfo source}) extends MediaToolRequest {
-  @override
-  List<LocalMediaInfo> get sources => [source];
-
-  @override
-  MediaKind get outputKind => .video;
-
-  @override
-  List<Object?> get props => [source];
-}
-
-/// An image scaled to exactly [width] × [height] (up with Lanczos and a light
-/// sharpen, or down), saved as [format].
-final class const ResizeImageRequest({
-  required final LocalMediaInfo source,
-  required final int width,
-  required final int height,
-  final ConvertFormat format = .jpg,
-  final int quality = 92,
-}) extends MediaToolRequest {
-  @override
-  List<LocalMediaInfo> get sources => [source];
-
-  @override
-  MediaKind get outputKind => .photo;
-
-  bool get upscales => (source.width ?? width) < width;
-
-  @override
-  List<Object?> get props => [source, width, height, format, quality];
-}
-
-/// An image cropped ([crop], before the turn), turned [quarterTurns]
-/// clockwise and flipped, saved as [format].
+/// One image, edited in one go: cropped to [crop], scaled to exactly [width] ×
+/// [height] (the cropped picture before the turn; null keeps its size), turned
+/// [quarterTurns] clockwise and flipped, saved as [format].
 final class const EditImageRequest({
   required final LocalMediaInfo source,
   final CropRect? crop,
+  final int? width,
+  final int? height,
   final int quarterTurns = 0,
   final bool flipHorizontal = false,
   final bool flipVertical = false,
@@ -242,8 +171,35 @@ final class const EditImageRequest({
   @override
   MediaKind get outputKind => .photo;
 
-  bool get changesNothing => crop == null && quarterTurns == 0 && !flipHorizontal && !flipVertical;
+  bool get changesNothing =>
+      crop == null &&
+      width == null &&
+      quarterTurns == 0 &&
+      !flipHorizontal &&
+      !flipVertical &&
+      (source.format == 'jpeg' ? 'jpg' : source.format) == format.extension;
+
+  /// The picture left after the crop, before any resize; null when the
+  /// image's size isn't known.
+  ({int width, int height})? get croppedSize => switch ((source.width, source.height)) {
+    (final width?, final height?) => (
+      width: (width * (crop?.width ?? 1)).round(),
+      height: (height * (crop?.height ?? 1)).round(),
+    ),
+    _ => null,
+  };
+
+  /// The saved image's size, after the turn.
+  ({int width, int height})? get outputSize {
+    final size = switch ((width, height)) {
+      (final width?, final height?) => (width: width, height: height),
+      _ => croppedSize,
+    };
+    return size == null || quarterTurns.isEven ? size : (width: size.height, height: size.width);
+  }
+
+  bool get upscales => (width ?? 0) > (croppedSize?.width ?? width ?? 0);
 
   @override
-  List<Object?> get props => [source, crop, quarterTurns, flipHorizontal, flipVertical, format];
+  List<Object?> get props => [source, crop, width, height, quarterTurns, flipHorizontal, flipVertical, format];
 }

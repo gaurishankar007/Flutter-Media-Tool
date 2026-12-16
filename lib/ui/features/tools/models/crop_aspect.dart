@@ -1,6 +1,6 @@
 import 'package:media_tool/core/messages/app_messages.dart';
 
-/// Rotate & crop's crop presets (width / height); [original] doesn't crop.
+/// The image editor's crop presets (width / height); [original] doesn't crop.
 enum CropAspect {
   original(null, ToolsMessages.cropOriginal),
   square(1, ToolsMessages.cropSquare),

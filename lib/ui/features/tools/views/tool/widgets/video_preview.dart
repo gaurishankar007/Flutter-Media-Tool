@@ -8,7 +8,7 @@ import 'package:media_tool/ui/core/utils/local_media.dart';
 import 'package:media_tool/ui/features/tools/views/tool/widgets/option_note.dart';
 import 'package:video_player/video_player.dart';
 
-/// Trim and Video to GIF's player: the picked video with play / pause and a
+/// Video to GIF's player: the picked video with play / pause and a
 /// scrubber to a tenth of a second. Until it's [ready] the still shows; when it
 /// [failed] (Linux has no player) a note says to use the times instead.
 class const VideoPreview({

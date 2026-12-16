@@ -2,6 +2,7 @@ import 'package:media_tool/core/types/types.dart';
 import 'package:media_tool/domain/models/library_item.dart';
 import 'package:media_tool/domain/models/local_media_info.dart';
 import 'package:media_tool/domain/models/pick_source.dart';
+import 'package:media_tool/domain/models/timeline_art.dart';
 import 'package:media_tool/domain/models/tool_event.dart';
 import 'package:media_tool/domain/models/tool_input.dart';
 import 'package:media_tool/domain/models/tool_output.dart';
@@ -20,8 +21,16 @@ abstract interface class ToolRepository {
   /// Deletes picked files' working copies. Library files are left alone.
   Future<void> discard(List<LocalMediaInfo> sources);
 
-  /// Small JPGs of every page of [pdf], in order, for Organize pages.
-  FutureList<String> pageThumbnails(LocalMediaInfo pdf);
+  /// A small picture of each page of [pdf], in order, as they're drawn.
+  StreamData<String> pageThumbnails(LocalMediaInfo pdf);
+
+  /// A working copy of the locked [pdf] without its password. [pdf]'s own
+  /// working copy is deleted; a Library file is left alone.
+  FutureData<LocalMediaInfo> unlockPdf(LocalMediaInfo pdf, String password);
+
+  /// A filmstrip and a waveform of [source] for the video editor. Best effort:
+  /// what can't be drawn is null.
+  FutureData<TimelineArt> timelineArt(LocalMediaInfo source);
 
   /// Runs [request] into [jobId]'s work folder. ffmpeg tools wait for the
   /// shared ffmpeg slot first. Ends with finished, failed or cancelled.

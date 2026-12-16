@@ -26,7 +26,7 @@ enum PdfMargin {
   final double points;
 }
 
-/// Compress PDF: pages are redrawn as JPEGs at [dpi] and [quality].
+/// Smaller PDFs: pages are redrawn as JPEGs at [dpi] and [quality].
 enum PdfCompressLevel {
   light(150, 80),
   medium(120, 65),

@@ -8,5 +8,8 @@ import 'package:video_player/video_player.dart';
 abstract final class LocalMedia {
   static ImageProvider image(String path) => FileImage(File(path));
 
-  static VideoPlayerController player(String path) => VideoPlayerController.file(File(path));
+  /// [mixes] lets several players sound at once (the video editor); otherwise
+  /// iOS and Android stop one when another starts.
+  static VideoPlayerController player(String path, {bool mixes = false}) =>
+      VideoPlayerController.file(File(path), videoPlayerOptions: VideoPlayerOptions(mixWithOthers: mixes));
 }

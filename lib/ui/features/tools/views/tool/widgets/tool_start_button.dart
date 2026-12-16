@@ -5,7 +5,7 @@ import 'package:media_tool/ui/features/tools/models/tool.dart';
 import 'package:media_tool/ui/features/tools/providers/tool_job/tool_job_notifier.dart';
 import 'package:media_tool/ui/features/tools/providers/tool_options/tool_options_notifier.dart';
 
-/// Runs the tool ("Make PDF", "Trim"…); disabled until the options make sense.
+/// Runs the tool ("Make GIF", "Resize"…); disabled until the options make sense.
 class const ToolStartButton({super.key, required final Tool tool}) extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {

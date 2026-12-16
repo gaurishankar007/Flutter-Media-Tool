@@ -17,7 +17,7 @@ import 'package:media_tool/domain/models/local_media_info.dart';
 import 'package:media_tool/domain/models/tool_event.dart';
 import 'package:media_tool/domain/models/tool_output.dart';
 import 'package:media_tool/domain/models/tool_request.dart';
-import 'package:media_tool/domain/models/video_clip.dart';
+import 'package:media_tool/domain/models/video_edit.dart';
 import 'package:path/path.dart' as p;
 
 /// Runs the GIF, video and image tools with ffmpeg, one at a time in the
@@ -57,9 +57,7 @@ final class MediaToolRunner({
         final VideoToGifRequest request => _videoToGif(jobId, request, workDir),
         final ImagesToGifRequest request => _imagesToGif(jobId, request, workDir),
         final GifToVideoRequest request => _gifToVideo(jobId, request, workDir),
-        final TrimVideoRequest request => _trim(jobId, request, workDir),
-        final MuteVideoRequest request => _mute(jobId, request, workDir),
-        final ResizeImageRequest request => _resize(jobId, request, workDir),
+        final EditVideoRequest request => _editVideo(jobId, request, workDir),
         final EditImageRequest request => _edit(jobId, request, workDir),
       };
     } finally {
@@ -152,52 +150,30 @@ final class MediaToolRunner({
     yield* _video(jobId, commands, output, workDir, durationSeconds: request.source.durationSeconds);
   }
 
-  Stream<ToolEvent> _trim(String jobId, TrimVideoRequest request, String workDir) async* {
-    final source = request.source;
-    final parts = request.parts;
-    final extension = request.copies ? _copyExtension(source) : 'mp4';
-    if (request.joins) {
-      final output = p.join(workDir, 'output.mp4');
-      final commands = [
-        for (final encoder in _encoders())
-          FfmpegCommandBuilder.joinParts(
-            input: source.path,
-            output: output,
-            parts: [for (final part in parts) (start: part.start, end: part.end)],
-            encoder: encoder,
-            hasAudio: source.hasAudio,
-          ),
-      ];
-      yield* _video(jobId, commands, output, workDir, durationSeconds: request.keptSeconds);
-      return;
-    }
-    List<List<String>> commands(VideoClip part, String output) {
-      List<String> trim([String? encoder]) => FfmpegCommandBuilder.trim(
-        input: source.path,
-        output: output,
-        startSeconds: part.start,
-        durationSeconds: part.length,
-        encoder: encoder,
+  Stream<ToolEvent> _editVideo(String jobId, EditVideoRequest request, String workDir) async* {
+    final clips = request.clips;
+    if (!request.separate) {
+      final output = p.join(workDir, 'output.${request.copies ? _copyExtension(clips.single.source) : 'mp4'}');
+      yield* _video(
+        jobId,
+        request.copies ? [_copyClip(request, clips.single, output)] : _composed(request, clips, output),
+        output,
+        workDir,
+        durationSeconds: clips.fold(0, (total, clip) => total! + clip.length),
       );
-      return request.copies ? [trim()] : [for (final encoder in _encoders()) trim(encoder)];
-    }
-
-    if (parts.length == 1) {
-      final output = p.join(workDir, 'output.$extension');
-      yield* _video(jobId, commands(parts.single, output), output, workDir, durationSeconds: parts.single.length);
       return;
     }
     // Separate clips: one file each, grouped in the Library.
     final outputs = <ToolOutput>[];
-    for (final (index, part) in parts.indexed) {
+    for (final (index, clip) in clips.indexed) {
       final number = (index + 1).toString().padLeft(3, '0');
-      final output = p.join(workDir, 'clip-$number.$extension');
+      final output = p.join(workDir, 'clip-$number.${request.copies ? _copyExtension(clip.source) : 'mp4'}');
       final progress = _ffmpeg(
         jobId,
-        commands(part, output),
-        durationSeconds: part.length,
-        from: index / parts.length,
-        to: (index + 1) / parts.length,
+        request.copies ? [_copyClip(request, clip, output)] : _composed(request, [clip], output),
+        durationSeconds: clip.length,
+        from: index / clips.length,
+        to: (index + 1) / clips.length,
       );
       await for (final event in progress) {
         if (event is! ToolFinished) {
@@ -211,39 +187,66 @@ final class MediaToolRunner({
         'thumb-$jobId-$number',
         output,
         p.join(workDir, 'clip-$number-thumb.jpg'),
-        part.length,
+        clip.length,
       );
       outputs.add(
-        ToolOutput(path: output, kind: .video, thumbnailPath: thumbnail, durationMs: (part.length * 1000).round()),
+        ToolOutput(path: output, kind: .video, thumbnailPath: thumbnail, durationMs: (clip.length * 1000).round()),
       );
     }
     yield ToolFinished(outputs);
   }
 
-  Stream<ToolEvent> _mute(String jobId, MuteVideoRequest request, String workDir) async* {
-    final source = request.source;
-    final output = p.join(workDir, 'output.${_copyExtension(source)}');
-    final args = FfmpegCommandBuilder.mute(input: source.path, output: output);
-    yield* _video(jobId, [args], output, workDir, durationSeconds: source.durationSeconds);
-  }
+  List<String> _copyClip(EditVideoRequest request, TimelineClip clip, String output) => FfmpegCommandBuilder.trim(
+    input: clip.source.path,
+    output: output,
+    startSeconds: clip.start,
+    durationSeconds: clip.length,
+    sound: request.volumeOf(clip) > 0,
+  );
 
-  Stream<ToolEvent> _resize(String jobId, ResizeImageRequest request, String workDir) async* {
-    final input = await _upright(request.source, workDir);
-    if (input == null) {
-      yield ToolFailed(ToolsMessages.imageUnreadable(request.source.title));
-      return;
-    }
-    final output = p.join(workDir, 'output.${request.format.extension}');
-    final args = FfmpegCommandBuilder.editImage(
-      input: input,
-      output: output,
-      format: request.format.extension,
-      quality: request.quality,
-      width: request.width,
-      height: request.height,
-      sharpen: request.upscales,
-    );
-    yield* _image(jobId, args, output, workDir);
+  /// The commands that make [clips] and the added sounds into one MP4, best first.
+  List<List<String>> _composed(EditVideoRequest request, List<TimelineClip> clips, String output) {
+    final edit = request.edit;
+    final first = clips.first.source;
+    final mixes = !request.separate && request.mixesSources;
+    final canvas = mixes || clips.any(edit.reframes)
+        ? edit.shape.sizeFor(first.width ?? 1280, first.height ?? 720)
+        : null;
+    return [
+      for (final encoder in [if (request.copiesPicture) null, ..._encoders()])
+        FfmpegCommandBuilder.editVideo(
+          clips: [
+            for (final clip in clips)
+              (
+                path: clip.source.path,
+                start: clip.start,
+                length: clip.length,
+                volume: switch (request.volumeOf(clip)) {
+                  > 0 && final volume => volume,
+                  _ => null,
+                },
+                picture: canvas == null
+                    ? null
+                    : edit.pictureOf(
+                        clip,
+                        frameRatio: canvas.width / canvas.height,
+                        sourceRatio: clip.source.ratio ?? 16 / 9,
+                      ),
+                panX: clip.panX,
+                panY: clip.panY,
+              ),
+          ],
+          sounds: [
+            for (final sound in request.sounds)
+              (path: sound.source.path, start: sound.start, length: sound.length, volume: sound.volume, at: sound.at),
+          ],
+          output: output,
+          encoder: encoder,
+          canvas: canvas,
+          evenRate: mixes,
+          hevcTag: first.videoCodec == 'hevc',
+        ),
+    ];
   }
 
   Stream<ToolEvent> _edit(String jobId, EditImageRequest request, String workDir) async* {
@@ -271,6 +274,9 @@ final class MediaToolRunner({
       output: output,
       format: request.format.extension,
       crop: crop,
+      width: request.width,
+      height: request.height,
+      sharpen: request.upscales,
       quarterTurns: request.quarterTurns,
       flipHorizontal: request.flipHorizontal,
       flipVertical: request.flipVertical,

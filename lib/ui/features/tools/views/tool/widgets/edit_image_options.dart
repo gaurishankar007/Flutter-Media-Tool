@@ -15,8 +15,11 @@ import 'package:media_tool/ui/features/tools/views/tool/widgets/choice_section.d
 import 'package:media_tool/ui/features/tools/views/tool/widgets/edit_preview.dart';
 import 'package:media_tool/ui/features/tools/views/tool/widgets/option_note.dart';
 
-/// Rotate & crop: a live preview, turn / flip buttons, crop shapes and the format.
+/// Image editor: a live preview, turn / flip buttons, crop shapes, the size
+/// (up to 4×, shown in pixels) and the format.
 class const EditImageOptions({super.key}) extends ConsumerWidget {
+  static const _percents = [25, 50, 75, 100, 150, 200, 300, 400];
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final provider = toolOptionsProvider(.editImage);
@@ -26,8 +29,8 @@ class const EditImageOptions({super.key}) extends ConsumerWidget {
     if (source == null) {
       return const SizedBox.shrink();
     }
-    final crop = switch (state.request) {
-      final EditImageRequest request => request.crop,
+    final request = switch (state.request) {
+      final EditImageRequest request => request,
       _ => null,
     };
     return Column(
@@ -40,7 +43,7 @@ class const EditImageOptions({super.key}) extends ConsumerWidget {
           quarterTurns: state.quarterTurns,
           flipHorizontal: state.flipHorizontal,
           flipVertical: state.flipVertical,
-          crop: crop,
+          crop: request?.crop,
         ),
         const SectionHeader(title: ToolsMessages.rotate),
         ChipRow(
@@ -79,6 +82,14 @@ class const EditImageOptions({super.key}) extends ConsumerWidget {
           onSelected: (aspect) => notifier.change((state) => state.copyWith(cropAspect: aspect)),
         ),
         if (state.cropAspect != .original) const OptionNote(text: ToolsMessages.cropNote),
+        ChoiceSection<int>(
+          title: ToolsMessages.size,
+          choices: [for (final percent in _percents) (value: percent, label: ToolsMessages.percent(percent))],
+          selected: state.scalePercent,
+          onSelected: (percent) => notifier.change((state) => state.copyWith(scalePercent: percent)),
+        ),
+        if (request?.outputSize case final size?) OptionNote(text: ToolsMessages.dimensions(size.width, size.height)),
+        if (request?.upscales ?? false) const OptionNote(text: ToolsMessages.upscaleNote),
         ChoiceSection<ConvertFormat>(
           title: ToolsMessages.imageFormat,
           choices: [

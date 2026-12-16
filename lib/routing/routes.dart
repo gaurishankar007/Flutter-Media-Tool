@@ -17,7 +17,6 @@ class AppRouter extends RootStackRouter {
         AutoRoute(page: DownloadRoute.page, path: 'download', initial: true),
         AutoRoute(page: LibraryRoute.page, path: 'library'),
         AutoRoute(page: ToolsRoute.page, path: 'tools'),
-        AutoRoute(page: SystemRoute.page, path: 'system'),
         AutoRoute(page: SettingsRoute.page, path: 'settings'),
       ],
     ),
@@ -28,8 +27,12 @@ class AppRouter extends RootStackRouter {
     // Tools: the converter and each tool, full screen above the tabs.
     AutoRoute(page: ConvertRoute.page, path: '/tools/convert'),
     AutoRoute(page: ToolRoute.page, path: '/tools/tool'),
+    AutoRoute(page: GifMakerRoute.page, path: '/tools/gif'),
+    AutoRoute(page: VideoEditorRoute.page, path: '/tools/video-editor'),
+    AutoRoute(page: PdfEditorRoute.page, path: '/tools/pdf-editor'),
     // Settings sub-pages, full screen above the tabs.
     AutoRoute(page: CookiesRoute.page, path: '/settings/cookies'),
+    AutoRoute(page: SystemRoute.page, path: '/settings/system'),
     AutoRoute(page: AboutRoute.page, path: '/settings/about'),
     // Debug builds only; the Settings entry is hidden in release.
     AutoRoute(page: DesignGalleryRoute.page, path: '/design-gallery'),

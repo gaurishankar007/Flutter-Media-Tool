@@ -6,7 +6,7 @@ import 'package:media_tool/ui/core/themes/app_spacing.dart';
 import 'package:media_tool/ui/core/themes/theme.dart';
 import 'package:media_tool/ui/core/utils/local_media.dart';
 
-/// The image as Rotate & crop will save it: the area outside [crop] shaded,
+/// The image as the image editor will save it: the area outside [crop] shaded,
 /// then turned and flipped like the output.
 class const EditPreview({
   super.key,

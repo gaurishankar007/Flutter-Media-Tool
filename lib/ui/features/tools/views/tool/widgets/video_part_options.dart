@@ -57,7 +57,7 @@ class const VideoPartOptions({super.key}) extends HookConsumerWidget {
           ),
         ),
         if (duration > 0) ...[
-          ClipTimeline(clips: [part], selected: 0, mode: .keep, duration: duration, controller: player),
+          ClipTimeline(part: part, duration: duration, controller: player),
           ClipEditor(
             clip: part,
             duration: duration,

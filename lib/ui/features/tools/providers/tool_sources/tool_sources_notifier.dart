@@ -12,8 +12,7 @@ import 'package:media_tool/ui/features/tools/models/tool.dart';
 
 part 'tool_sources_state.dart';
 
-/// The files picked for one [tool], in the user's order, and (Organize pages)
-/// the PDF's page thumbnails. Keep-alive per tool, so picks survive leaving
+/// The files picked for one [tool], in the user's order. Keep-alive per tool, so picks survive leaving
 /// the screen. See docs/features/tools.md#providers.
 class ToolSourcesNotifier(final Tool tool) extends BaseNotifier<ToolSourcesState> {
   late final ToolRepository _repository;
@@ -40,7 +39,7 @@ class ToolSourcesNotifier(final Tool tool) extends BaseNotifier<ToolSourcesState
       return;
     }
     final removed = state.sources[index];
-    state = state.copyWith(sources: [...state.sources]..removeAt(index), pageThumbnails: const []);
+    state = state.copyWith(sources: [...state.sources]..removeAt(index));
     _repository.discard([removed]);
   });
 
@@ -76,30 +75,12 @@ class ToolSourcesNotifier(final Tool tool) extends BaseNotifier<ToolSourcesState
         if (!tool.multiple && previous.isNotEmpty) {
           await _repository.discard(previous);
         }
-        await _loadPages();
       case SuccessState():
         // Cancelled the picker.
         state = state.copyWith(status: previous.isEmpty ? .idle : .loaded);
       default:
         state = state.copyWith(status: previous.isEmpty ? .idle : .loaded, message: trackFailure(result));
     }
-  }
-
-  /// Organize pages shows every page; nothing else needs them.
-  Future<void> _loadPages() async {
-    final source = state.sources.firstOrNull;
-    if (tool != .organizePdf || source == null || source.encrypted) {
-      return;
-    }
-    state = state.copyWith(loadingPages: true);
-    final result = await _repository.pageThumbnails(source);
-    if (!ref.mounted || state.sources.firstOrNull != source) {
-      return;
-    }
-    state = switch (result) {
-      SuccessState(:final data?) => state.copyWith(pageThumbnails: data, loadingPages: false),
-      _ => state.copyWith(loadingPages: false, message: trackFailure(result)),
-    };
   }
 
   /// Library picks whose items are deleted there are dropped, so a tool never
@@ -120,7 +101,6 @@ class ToolSourcesNotifier(final Tool tool) extends BaseNotifier<ToolSourcesState
       if (state.sources.any(removed)) {
         state = state.copyWith(
           sources: [...state.sources.where((source) => !removed(source))],
-          pageThumbnails: const [],
         );
       }
     }

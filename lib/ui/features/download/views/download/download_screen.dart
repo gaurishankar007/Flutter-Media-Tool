@@ -34,16 +34,13 @@ class const DownloadScreen({super.key}) extends HookConsumerWidget {
     final linkState = ref.watch(linkInputProvider);
     final hasJobs = ref.watch(downloadQueueProvider.select((state) => state.jobs.isNotEmpty));
     final preview = ref.read(mediaPreviewProvider.notifier);
-    final url = linkState.url;
-    // No Preview button for the link that's already in the preview.
-    final previewing = ref.watch(mediaPreviewProvider.select((state) => state.isOpen && state.url == '$url'));
     final previewOpen = ref.watch(mediaPreviewProvider.select((state) => state.isOpen));
 
     ref
       ..listenMessages(linkInputProvider, context)
       ..listenMessages(downloadQueueProvider, context)
       ..listenMessages(recentPreviewsProvider, context)
-      // Starts the engine now (after the first frame) so it's ready by Preview.
+      // Starts the engine now (after the first frame) so it's ready for the first link.
       ..listen(engineStatusProvider, (_, _) {})
       // Paste and clean-up change the text from the notifier side.
       ..listen(linkInputProvider.select((state) => state.text), (_, text) {
@@ -55,10 +52,10 @@ class const DownloadScreen({super.key}) extends HookConsumerWidget {
         }
       });
 
-    void openPreview() {
-      if ((url, linkState.site) case (final url?, final site?)) {
-        preview.start('$url', site);
-      }
+    // Together: a link left in the field would have no way back to its preview.
+    void closePreview() {
+      preview.close();
+      notifier.clear();
     }
 
     void download() {
@@ -67,8 +64,7 @@ class const DownloadScreen({super.key}) extends HookConsumerWidget {
         return;
       }
       ref.read(downloadQueueProvider.notifier).enqueue(requests);
-      preview.close();
-      notifier.clear();
+      closePreview();
     }
 
     return ScreenScrollView(
@@ -83,9 +79,10 @@ class const DownloadScreen({super.key}) extends HookConsumerWidget {
           onChanged: notifier.onChanged,
           onPaste: notifier.pasteFromClipboard,
           onClear: notifier.clear,
+          onSubmitted: (_) => notifier.openPreview(),
         ),
-        LinkStatusPanel(status: linkState.linkStatus, site: linkState.site, onPreview: previewing ? null : openPreview),
-        MediaPreviewSection(onDownload: download),
+        LinkStatusPanel(status: linkState.linkStatus, site: linkState.site),
+        MediaPreviewSection(onDownload: download, onClose: closePreview),
         if (!previewOpen) RecentPreviewsSection(onOpen: (recent) => preview.start(recent.url, recent.site)),
         if (hasJobs)
           const DownloadJobsSection()

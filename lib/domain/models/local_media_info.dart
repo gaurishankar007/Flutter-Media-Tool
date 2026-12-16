@@ -38,6 +38,9 @@ final class const LocalMediaInfo({
 
   int? get longSide => width == null || height == null ? null : (width! > height! ? width : height);
 
+  /// Width / height, or null when unknown.
+  double? get ratio => width == null || height == null || height == 0 ? null : width! / height!;
+
   bool get isPortrait => width != null && height != null && height! > width!;
 
   /// H.264 / HEVC: plays on iPhone and can be copied into MP4 / MOV as is.

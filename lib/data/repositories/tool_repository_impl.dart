@@ -16,6 +16,7 @@ import 'package:media_tool/data/services/platform/pdf_service.dart';
 import 'package:media_tool/domain/models/library_item.dart';
 import 'package:media_tool/domain/models/local_media_info.dart';
 import 'package:media_tool/domain/models/pick_source.dart';
+import 'package:media_tool/domain/models/timeline_art.dart';
 import 'package:media_tool/domain/models/tool_event.dart';
 import 'package:media_tool/domain/models/tool_input.dart';
 import 'package:media_tool/domain/models/tool_output.dart';
@@ -44,7 +45,8 @@ final class ToolRepositoryImpl({
           filter: switch (input) {
             .images => .images,
             .video => .videos,
-            .pdf || .gif => .extensions,
+            .pages when from == .photos => .images,
+            .pages || .gif || .audio => .extensions,
           },
           fromPhotos: from == .photos,
           multiple: multiple,
@@ -86,23 +88,55 @@ final class ToolRepositoryImpl({
   }
 
   @override
-  FutureList<String> pageThumbnails(LocalMediaInfo pdf) =>
-      _errorHandler.execute(action: 'tools.pageThumbnails', () async {
-        final folder = _directories.workFor('pages-${const Uuid().v4()}');
-        final pages = await _pdf.renderPages(pdf.path, folder, maxSide: 360).toList();
-        return SuccessState(data: pages);
+  StreamData<String> pageThumbnails(LocalMediaInfo pdf) => _errorHandler.executeStream(
+    _pdf.renderPages(
+      pdf.path,
+      // Beside a working copy, so discarding it deletes them too.
+      pdf.libraryItemId == null
+          ? p.join(p.dirname(pdf.path), 'pages')
+          : _directories.workFor('pages-${const Uuid().v4()}'),
+      maxSide: 360,
+    ),
+    action: 'tools.pageThumbnails',
+  );
+
+  @override
+  FutureData<LocalMediaInfo> unlockPdf(LocalMediaInfo pdf, String password) =>
+      _errorHandler.execute(action: 'tools.unlockPdf', () async {
+        final folder = _directories.workFor('source-${const Uuid().v4()}');
+        await _files.createDir(folder);
+        final unlocked = p.join(folder, 'unlocked.pdf');
+        try {
+          await _pdf.unlock(pdf.path, unlocked, password: password);
+        } on Object {
+          await _files.delete(folder);
+          rethrow;
+        }
+        final read = await _reader.read(unlocked, title: pdf.title);
+        if (read is SuccessState) {
+          await _reader.discard(pdf);
+        }
+        return read;
+      });
+
+  @override
+  FutureData<TimelineArt> timelineArt(LocalMediaInfo source) =>
+      _errorHandler.execute(action: 'tools.timelineArt', () async {
+        final folder = _directories.workFor('art-${const Uuid().v4()}');
+        await _files.createDir(folder);
+        return SuccessState(data: await _reader.timelineArt(source, folder));
       });
 
   @override
   Stream<ToolEvent> run(String jobId, ToolRequest request) async* {
     final workDir = _directories.workFor(jobId);
     await _files.createDir(workDir);
-    if (request.sources.any((source) => source.encrypted) && request is! UnlockPdfRequest) {
+    if (request.sources.any((source) => source.encrypted)) {
       yield const ToolFailed(ToolsMessages.lockedPdf);
       return;
     }
     yield* switch (request) {
-      final PdfToolRequest pdf => _pdfRunner.run(jobId, pdf, workDir),
+      final EditPdfRequest pdf => _pdfRunner.run(jobId, pdf, workDir),
       final MediaToolRequest media => _mediaRunner.run(jobId, media, workDir),
     };
   }
@@ -116,9 +150,9 @@ final class ToolRepositoryImpl({
           null => null,
         };
         final title = switch (request) {
-          MergePdfRequest() => ToolsMessages.mergedTitle(first.title),
-          ImagesToPdfRequest() ||
+          EditPdfRequest() ||
           ImagesToGifRequest() when request.sources.length > 1 => ToolsMessages.imagesTitle(first.title),
+          EditVideoRequest(mixesSources: true) => ToolsMessages.imagesTitle(first.title),
           _ => first.title,
         };
         final groupId = outputs.length > 1 ? const Uuid().v4() : null;
@@ -217,8 +251,9 @@ final class ToolRepositoryImpl({
 
   static String _wrongType(ToolInput input) => switch (input) {
     .images => ToolsMessages.wrongTypeImages,
-    .pdf => ToolsMessages.wrongTypePdf,
+    .pages => ToolsMessages.wrongTypePages,
     .video => ToolsMessages.wrongTypeVideo,
     .gif => ToolsMessages.wrongTypeGif,
+    .audio => ToolsMessages.wrongTypeAudio,
   };
 }

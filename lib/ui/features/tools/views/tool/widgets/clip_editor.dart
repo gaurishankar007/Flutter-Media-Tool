@@ -7,7 +7,7 @@ import 'package:media_tool/ui/core/themes/app_spacing.dart';
 import 'package:media_tool/ui/core/themes/theme.dart';
 import 'package:media_tool/ui/core/ui/base/buttons/tonal_button.dart';
 
-/// Edits the selected trim clip: a range slider (the player jumps to the
+/// Edits the GIF's part of the video: a range slider (the player jumps to the
 /// handle being dragged, so you see that frame) and Start here / End here,
 /// which take the player's position.
 class const ClipEditor({

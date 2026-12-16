@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:injectable/injectable.dart';
+import 'package:media_tool/data/services/platform/turned_jpeg.dart';
 import 'package:media_tool/domain/models/pdf_layout.dart';
 import 'package:path/path.dart' as p;
 import 'package:pdf/pdf.dart' as pdf;
@@ -14,6 +15,10 @@ typedef PdfInfo = ({int? pageCount, bool needsPassword});
 /// One page of an assembled PDF: page `index` (0-based) of the PDF at `path`,
 /// turned `quarterTurns` clockwise on top of its own rotation.
 typedef PdfPageSource = ({String path, int index, int quarterTurns});
+
+/// A picture to lay out on a page: its pixel size as stored, and the clockwise
+/// quarter turns to show it with.
+typedef PdfPicture = ({String path, int width, int height, int quarterTurns});
 
 /// One JPEG page of a PDF: the image fills a page of `width` × `height` points.
 typedef PdfJpegPage = ({String path, double width, double height});
@@ -42,16 +47,16 @@ abstract interface class PdfService {
   });
 
   /// One page per JPEG at [paper] size and [orientation] with [margin]
-  /// around the image (scaled to fit, centred). [jpegs] hold their pixel sizes.
+  /// around the image (scaled to fit, centred).
   Future<void> imagesToPdf(
-    List<({String path, int width, int height})> jpegs,
+    List<PdfPicture> jpegs,
     String output, {
     required PdfPaperSize paper,
     required PdfOrientation orientation,
     required PdfMargin margin,
   });
 
-  /// Each JPEG fills a page of the given size (Compress PDF).
+  /// Each JPEG fills a page of the given size (smaller PDFs).
   Future<void> jpegPagesToPdf(List<PdfJpegPage> pages, String output);
 
   /// A new PDF made of [pages] (from one or several PDFs), in order. Links,
@@ -65,6 +70,9 @@ abstract interface class PdfService {
 @LazySingleton(as: PdfService)
 final class PdfServiceImpl implements PdfService {
   static const _pixelsPerPoint = 96 / 72;
+
+  /// Quarter turns clockwise, as EXIF-style orientations.
+  static const _turns = <pdf.PdfImageOrientation>[.topLeft, .rightTop, .bottomRight, .leftBottom];
 
   bool _initialized = false;
 
@@ -137,7 +145,7 @@ final class PdfServiceImpl implements PdfService {
 
   @override
   Future<void> imagesToPdf(
-    List<({String path, int width, int height})> jpegs,
+    List<PdfPicture> jpegs,
     String output, {
     required PdfPaperSize paper,
     required PdfOrientation orientation,
@@ -145,8 +153,13 @@ final class PdfServiceImpl implements PdfService {
   }) async {
     final document = pw.Document();
     for (final jpeg in jpegs) {
-      final image = pw.MemoryImage(await File(jpeg.path).readAsBytes());
-      final landscapeImage = jpeg.width > jpeg.height;
+      final image = TurnedJpeg(
+        await File(jpeg.path).readAsBytes(),
+        width: jpeg.width,
+        height: jpeg.height,
+        orientation: _turns[jpeg.quarterTurns % 4]);
+      final (imageWidth, imageHeight) = jpeg.quarterTurns.isOdd ? (jpeg.height, jpeg.width) : (jpeg.width, jpeg.height);
+      final landscapeImage = imageWidth > imageHeight;
       final (width, height) = switch ((paper.width, paper.height)) {
         (final width?, final height?) => switch (orientation) {
           .portrait => (width, height),
@@ -154,7 +167,7 @@ final class PdfServiceImpl implements PdfService {
           .auto => landscapeImage ? (height, width) : (width, height),
         },
         // Fit: the page is the image's size (at 96 dpi) plus the margin.
-        _ => (jpeg.width / _pixelsPerPoint + margin.points * 2, jpeg.height / _pixelsPerPoint + margin.points * 2),
+        _ => (imageWidth / _pixelsPerPoint + margin.points * 2, imageHeight / _pixelsPerPoint + margin.points * 2),
       };
       document.addPage(
         pw.Page(

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 /// Builds every ffmpeg command line. See docs/engine/ffmpeg_recipes.md.
 abstract final class FfmpegCommandBuilder {
   /// Video encoders to try for an iPhone-compatible MP4, best first, from
@@ -338,13 +340,14 @@ abstract final class FfmpegCommandBuilder {
 
   /// Keep [startSeconds] + [durationSeconds] of a video. With no [encoder] the
   /// streams are copied (fast; the cut lands on keyframes), else re-encoded
-  /// with it for a frame-exact cut.
+  /// with it for a frame-exact cut. Without [sound] only the picture is kept.
   static List<String> trim({
     required String input,
     required String output,
     required double startSeconds,
     required double durationSeconds,
     String? encoder,
+    bool sound = true,
   }) => [
     '-hide_banner',
     '-nostats',
@@ -357,7 +360,7 @@ abstract final class FfmpegCommandBuilder {
     input,
     '-t',
     durationSeconds.toStringAsFixed(3),
-    ..._firstStreams,
+    if (sound) ..._firstStreams else ...['-map', '0:v:0', '-an'],
     if (encoder == null) ...[
       '-c',
       'copy',
@@ -367,67 +370,183 @@ abstract final class FfmpegCommandBuilder {
       ..._videoEncoder(encoder),
       '-pix_fmt',
       'yuv420p',
-      '-c:a',
-      'aac',
-      '-b:a',
-      '192k',
+      if (sound) ...['-c:a', 'aac', '-b:a', '192k'],
     ],
     '-movflags',
     '+faststart',
     output,
   ];
 
-  /// Several [parts] of a video (seconds, sorted, not overlapping) joined
-  /// into one MP4 in a single pass: each part is cut with `trim` / `atrim`
-  /// (frame-exact), then `concat` joins them. Always re-encoded with
-  /// [encoder]; [hasAudio] false leaves the sound out of the graph.
-  static List<String> joinParts({
-    required String input,
+  /// The video editor's timeline → one MP4. Every clip and sound is its own
+  /// input, so `-ss` seeks and reordered clips don't pile up in memory.
+  ///
+  /// [clips] are joined in order; a null `volume` is silent (its input may have
+  /// no sound at all). With a [canvas] every clip is cut and scaled to its
+  /// `picture` (the whole picture's size as parts of the canvas; `pan` -1 to 1
+  /// picks what shows) on black. [evenRate] makes it 30 fps (clips from
+  /// different files). [sounds] are mixed on top, `at`
+  /// seconds in, and cut where the video ends. With no [encoder] the first
+  /// clip's picture is copied (one whole H.264 / HEVC clip); [hevcTag] then
+  /// marks HEVC for Apple. See docs/engine/ffmpeg_recipes.md#tools.
+  static List<String> editVideo({
+    required List<
+      ({
+        String path,
+        double start,
+        double length,
+        double? volume,
+        ({double width, double height})? picture,
+        double panX,
+        double panY,
+      })
+    >
+    clips,
+    required List<({String path, double start, double length, double volume, double at})> sounds,
     required String output,
-    required List<({double start, double end})> parts,
-    required String encoder,
-    required bool hasAudio,
+    required String? encoder,
+    ({int width, int height})? canvas,
+    bool evenRate = false,
+    bool hevcTag = false,
   }) {
-    String at(double seconds) => seconds.toStringAsFixed(3);
+    const format = 'aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo';
+    final copies = encoder == null;
+    final hasSound = sounds.isNotEmpty || clips.any((clip) => clip.volume != null);
+    String framed(({double width, double height})? picture, double panX, double panY) {
+      if (canvas == null || picture == null) {
+        return 'scale=trunc(iw/2)*2:trunc(ih/2)*2';
+      }
+      int even(double side) => math.max(1, (side / 2).round()) * 2;
+      String part(double value) => value.toStringAsFixed(5);
+      final crop = 'iw*${part(math.min(1, 1 / picture.width))}:ih*${part(math.min(1, 1 / picture.height))}';
+      final offset = '(iw-ow)*${part((1 + panX) / 2)}:(ih-oh)*${part((1 + panY) / 2)}';
+      return [
+        'crop=$crop:$offset',
+        'scale=${even(canvas.width * math.min(1, picture.width))}:${even(canvas.height * math.min(1, picture.height))}',
+        'pad=${canvas.width}:${canvas.height}:(ow-iw)/2:(oh-ih)/2',
+        'setsar=1',
+        if (evenRate) 'fps=30',
+        'format=yuv420p',
+      ].join(',');
+    }
+
+    final base = sounds.isEmpty ? '[a]' : '[base]';
     final graph = [
-      for (final (index, part) in parts.indexed) ...[
-        '[0:v:0]trim=start=${at(part.start)}:end=${at(part.end)},setpts=PTS-STARTPTS[v$index]',
-        if (hasAudio) '[0:a:0]atrim=start=${at(part.start)}:end=${at(part.end)},asetpts=PTS-STARTPTS[a$index]',
+      for (final (index, clip) in clips.indexed) ...[
+        if (!copies) '[$index:v:0]setpts=PTS-STARTPTS,${framed(clip.picture, clip.panX, clip.panY)}[v$index]',
+        // Padded or cut to the picture's length, so later clips stay in sync.
+        if (hasSound)
+          switch (clip.volume) {
+            final volume? =>
+              '[$index:a:0]asetpts=PTS-STARTPTS,$format,volume=${_at(volume)},apad,atrim=duration=${_at(clip.length)}[a$index]',
+            null => 'anullsrc=r=48000:cl=stereo,atrim=duration=${_at(clip.length)}[a$index]',
+          },
       ],
-      [
-        for (var index = 0; index < parts.length; index++) ...['[v$index]', if (hasAudio) '[a$index]'],
-        'concat=n=${parts.length}:v=1:a=${hasAudio ? 1 : 0}',
-        '[v]',
-        if (hasAudio) '[a]',
-      ].join(),
+      if (copies)
+        '[a0]anull$base'
+      else
+        [
+          for (var index = 0; index < clips.length; index++) ...['[v$index]', if (hasSound) '[a$index]'],
+          'concat=n=${clips.length}:v=1:a=${hasSound ? 1 : 0}[v]',
+          if (hasSound) base,
+        ].join(),
+      for (final (index, sound) in sounds.indexed)
+        [
+          '[${clips.length + index}:a:0]asetpts=PTS-STARTPTS',
+          format,
+          'volume=${_at(sound.volume)}',
+          'adelay=${(sound.at * 1000).round()}:all=1[m$index]',
+        ].join(','),
+      if (sounds.isNotEmpty)
+        [
+          base,
+          for (var index = 0; index < sounds.length; index++) '[m$index]',
+          // Not normalised: the volumes are the user's. The limiter stops clipping.
+          'amix=inputs=${sounds.length + 1}:duration=first:dropout_transition=0:normalize=0,',
+          'alimiter=limit=0.95:level=0[a]',
+        ].join(),
     ].join(';');
     return [
-      ..._head(input),
+      '-hide_banner',
+      '-nostats',
+      '-progress',
+      'pipe:1',
+      '-y',
+      for (final clip in clips) ...[
+        if (!copies) ...['-ss', _at(clip.start), '-t', _at(clip.length)],
+        '-i',
+        clip.path,
+      ],
+      for (final sound in sounds) ...['-ss', _at(sound.start), '-t', _at(sound.length), '-i', sound.path],
       '-filter_complex',
       graph,
       '-map',
-      '[v]',
-      if (hasAudio) ...['-map', '[a]'],
-      ..._videoEncoder(encoder),
-      '-pix_fmt',
-      'yuv420p',
-      if (hasAudio) ...['-c:a', 'aac', '-b:a', '192k'],
+      if (copies) '0:v:0' else '[v]',
+      if (hasSound) ...['-map', '[a]'],
+      if (encoder == null) ...[
+        '-c:v',
+        'copy',
+        if (hevcTag) ...['-tag:v', 'hvc1'],
+      ] else ...[
+        ..._videoEncoder(encoder),
+        '-pix_fmt',
+        'yuv420p',
+      ],
+      if (hasSound) ...['-c:a', 'aac', '-b:a', '192k'],
       '-movflags',
       '+faststart',
       output,
     ];
   }
 
-  /// The first video stream only, copied: the sound is gone.
-  static List<String> mute({required String input, required String output}) => [
-    ..._head(input),
-    '-map',
-    '0:v:0',
-    '-c',
-    'copy',
+  /// [frames] stills side by side, evenly spread over the video. Only
+  /// keyframes are decoded, so it's quick for long videos too.
+  static List<String> filmstrip({
+    required String input,
+    required String output,
+    required double durationSeconds,
+    required int frames,
+  }) => [
+    '-hide_banner',
+    '-nostats',
+    '-y',
+    '-skip_frame',
+    'nokey',
+    '-i',
+    input,
     '-an',
+    '-vf',
+    [
+      'fps=$frames/${_at(durationSeconds)}:round=up',
+      'scale=-2:96',
+      'tpad=stop_mode=clone:stop=$frames',
+      'tile=${frames}x1',
+    ].join(','),
+    '-frames:v',
+    '1',
+    '-q:v',
+    '5',
+    '-update',
+    '1',
     output,
   ];
+
+  /// The whole sound of [input] as a white waveform on a clear background.
+  static List<String> waveform({required String input, required String output}) => [
+    '-hide_banner',
+    '-nostats',
+    '-y',
+    '-i',
+    input,
+    '-filter_complex',
+    '[0:a:0]aformat=channel_layouts=mono,showwavespic=s=2400x96:colors=white',
+    '-frames:v',
+    '1',
+    '-update',
+    '1',
+    output,
+  ];
+
+  static String _at(double seconds) => seconds.toStringAsFixed(3);
 
   /// An image scaled to exactly [width] × [height] with Lanczos, sharpened a
   /// little when [sharpen] (upscales), cropped first to [crop] (`w:h:x:y` in

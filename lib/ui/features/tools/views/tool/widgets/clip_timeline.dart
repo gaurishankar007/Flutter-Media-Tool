@@ -4,14 +4,11 @@ import 'package:media_tool/ui/core/themes/app_spacing.dart';
 import 'package:media_tool/ui/core/themes/theme.dart';
 import 'package:video_player/video_player.dart';
 
-/// The whole video as a bar with every clip marked on it (kept clips in the
-/// accent colour, removed ones in red; the selected one stronger) and the
-/// player's position as a line. Tap or drag to move the player there.
+/// The whole video as a bar with the GIF's part marked on it and the player's
+/// position as a line. Tap or drag to move the player there.
 class const ClipTimeline({
   super.key,
-  required final List<VideoClip> clips,
-  required final int selected,
-  required final TrimMode mode,
+  required final VideoClip part,
   required final double duration,
   required final VideoPlayerController? controller,
 }) extends StatelessWidget {
@@ -21,7 +18,6 @@ class const ClipTimeline({
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final tint = mode == .keep ? colors.primary : colors.error;
     final player = controller;
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -43,14 +39,13 @@ class const ClipTimeline({
               child: Stack(
                 children: [
                   Positioned.fill(child: ColoredBox(color: colors.surfaceRaised)),
-                  for (final (index, clip) in clips.indexed)
-                    Positioned(
-                      left: x(clip.start),
-                      width: (x(clip.end) - x(clip.start)).clamp(_playheadWidth, width),
-                      top: 0,
-                      bottom: 0,
-                      child: ColoredBox(color: tint.withValues(alpha: index == selected ? 0.75 : 0.35)),
-                    ),
+                  Positioned(
+                    left: x(part.start),
+                    width: (x(part.end) - x(part.start)).clamp(_playheadWidth, width),
+                    top: 0,
+                    bottom: 0,
+                    child: ColoredBox(color: colors.primary.withValues(alpha: 0.75)),
+                  ),
                   if (player != null)
                     ValueListenableBuilder(
                       valueListenable: player,

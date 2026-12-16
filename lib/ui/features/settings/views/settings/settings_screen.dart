@@ -9,6 +9,7 @@ import 'package:media_tool/ui/core/ui/base/layout/screen_scroll_view.dart';
 import 'package:media_tool/ui/features/settings/views/settings/widgets/about_settings_section.dart';
 import 'package:media_tool/ui/features/settings/views/settings/widgets/appearance_settings_section.dart';
 import 'package:media_tool/ui/features/settings/views/settings/widgets/cookies_settings_section.dart';
+import 'package:media_tool/ui/features/settings/views/settings/widgets/device_settings_section.dart';
 import 'package:media_tool/ui/features/settings/views/settings/widgets/downloads_settings_section.dart';
 import 'package:media_tool/ui/features/settings/views/settings/widgets/engine_settings_section.dart';
 import 'package:media_tool/ui/features/settings/views/settings/widgets/library_storage_section.dart';
@@ -29,6 +30,7 @@ class const SettingsScreen({super.key}) extends StatelessWidget {
         const CookiesSettingsSection(),
         const EngineSettingsSection(),
         const AppearanceSettingsSection(),
+        const DeviceSettingsSection(),
         const AboutSettingsSection(),
         if (kDebugMode)
           SettingsSection(

@@ -13,8 +13,9 @@ Future<void> pickFromToolLibrary(BuildContext context, WidgetRef ref, Tool tool)
     child: LibraryPickerSheet(
       kinds: switch (tool.input) {
         .images || .gif => const {.photo},
-        .pdf => const {.document},
+        .pages => const {.document, .photo},
         .video => const {.video},
+        .audio => const {.audio},
       },
       formats: tool.input.extensions,
       multiple: tool.multiple,

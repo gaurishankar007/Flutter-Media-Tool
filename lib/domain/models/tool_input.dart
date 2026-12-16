@@ -2,9 +2,12 @@
 /// items it offers. See docs/features/tools.md.
 enum ToolInput {
   images({'jpg', 'jpeg', 'png', 'webp', 'heic', 'heif', 'bmp'}),
-  pdf({'pdf'}),
+
+  /// What the PDF editor makes pages of.
+  pages({'pdf', 'jpg', 'jpeg', 'png', 'webp', 'heic', 'heif', 'bmp'}),
   video({'mp4', 'mov', 'm4v', 'mkv', 'webm', 'avi', '3gp'}),
-  gif({'gif'});
+  gif({'gif'}),
+  audio({'mp3', 'm4a', 'aac', 'opus', 'ogg', 'wav', 'flac'});
 
   new(this.extensions);
 

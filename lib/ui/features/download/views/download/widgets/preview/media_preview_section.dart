@@ -12,7 +12,11 @@ import 'package:media_tool/ui/features/download/views/download/widgets/preview/m
 /// The preview on the Download screen, above the downloads: what the link is,
 /// Video / Audio / Photos, quality or the photos to keep, iPhone-compatible,
 /// and Download. Stays until Download or the close button, also across tabs.
-class const MediaPreviewSection({super.key, required final VoidCallback onDownload}) extends ConsumerWidget {
+class const MediaPreviewSection({
+  super.key,
+  required final VoidCallback onDownload,
+  required final VoidCallback onClose,
+}) extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isOpen = ref.watch(mediaPreviewProvider.select((state) => state.isOpen));
@@ -32,7 +36,7 @@ class const MediaPreviewSection({super.key, required final VoidCallback onDownlo
                     icon: Symbols.close_rounded,
                     label: DownloadMessages.closePreview,
                     size: 36,
-                    onPressed: ref.read(mediaPreviewProvider.notifier).close,
+                    onPressed: onClose,
                   ),
                 ),
                 AppCard(child: MediaPreviewBody(onDownload: onDownload)),

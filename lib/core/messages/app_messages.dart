@@ -38,7 +38,16 @@ library;
 ///     NotificationMessages (job notifications).
 /// 18: added DownloadMessages.playsOnIphone (compact iPhone option on Android, Windows and Linux)
 ///     and the Recent previews strings (DownloadMessages.recent, openedAgo, …).
-const kMessagesVersion = 18;
+/// 19: Trim video and Mute video became the Video editor: removed their cards and clip strings from
+///     ToolsMessages, added editVideo, the editor's lanes, tools and save sheet, and audio picking.
+/// 20: the seven PDF tools became the PDF editor: removed their cards, start buttons, mergedTitle,
+///     pagesHint, notLocked and lockedPdf's advice; added editPdf, its tools and save sheet.
+///     Both editors: startOver became exitEditor. Video editor: added frame, shapes and zoom.
+/// 21: System moved into Settings: removed NavMessages.system, added SettingsMessages.device / systemBody.
+///     Tools is one grid: removed its sections and convertBody, added a short text per card and gifMaker.
+///     Resize image and Rotate & crop became the Image editor: removed resizeImage, resizeImageBody, resize.
+///     Pasted links open their preview by themselves: DownloadMessages.preview is only its header now.
+const kMessagesVersion = 21;
 
 /// System notifications for running and finished jobs.
 abstract final class NotificationMessages {
@@ -124,7 +133,6 @@ abstract final class NavMessages {
   static const download = 'Download';
   static const library = 'Library';
   static const tools = 'Tools';
-  static const system = 'System';
   static const settings = 'Settings';
 }
 
@@ -165,7 +173,7 @@ abstract final class DownloadMessages {
   /// Hint under LinkField: supported site detected. {site} is the site name.
   static String recognised(String site) => '$site link';
 
-  /// Preview button under a recognised link.
+  /// Header of the preview, which opens by itself for a recognised link.
   static const preview = 'Preview';
 
   /// Preview sheet.
@@ -476,6 +484,7 @@ abstract final class ConvertMessages {
   static const fromLibraryBody = 'Anything you downloaded';
   static const fromPhotos = 'From Photos';
   static const fromPhotosBody = 'Videos and photos on this device';
+  static const fromPhotosPagesBody = 'Photos on this device';
   static const fromFiles = 'From Files';
   static const fromFilesBody = 'Any video, audio or image file';
 
@@ -555,46 +564,36 @@ abstract final class ConvertMessages {
 abstract final class ToolsMessages {
   /// Tools hub header.
   static const title = 'Tools';
-  static const subtitle = 'Make PDFs and GIFs, trim videos, resize images and more, all on this device.';
+  static const subtitle = 'Convert, edit videos, images and PDFs, and make GIFs, all on this device.';
 
-  /// Hub sections.
-  static const categoryPdf = 'PDF';
-  static const categoryGifVideo = 'GIF & video';
-  static const categoryImage = 'Image';
-
-  /// The converter's card at the top of the hub.
+  /// Hub cards: a name and a few words.
   static const convertTitle = 'Convert & compress';
-  static const convertBody = "Change a file's format, or make videos and photos smaller.";
+  static const convertCard = 'Change formats or make files smaller';
+  static const editVideoCard = 'Trim, merge, reframe or add sound';
+  static const gifMakerCard = 'From videos or images, or GIF to MP4';
+  static const editPdfCard = 'Merge, split, arrange or unlock';
+  static const editImageCard = 'Turn, flip, crop or resize';
 
-  /// Tool cards and tool screen headers.
-  static const imagesToPdf = 'Images to PDF';
-  static const imagesToPdfBody = 'Put photos on pages, with page size, orientation and margins.';
-  static const pdfToImages = 'PDF to images';
-  static const pdfToImagesBody = 'Save every page as a JPG or PNG.';
-  static const mergePdf = 'Merge PDFs';
-  static const mergePdfBody = 'Join several PDFs into one, in your order.';
-  static const splitPdf = 'Split PDF';
-  static const splitPdfBody = 'Cut a PDF into parts or single pages.';
-  static const organizePdf = 'Organize pages';
-  static const organizePdfBody = 'Reorder, rotate or delete pages.';
-  static const compressPdf = 'Compress PDF';
-  static const compressPdfBody = 'Make a scanned or photo-heavy PDF smaller.';
-  static const unlockPdf = 'Unlock PDF';
-  static const unlockPdfBody = 'Remove the password and restrictions from a PDF you can open.';
+  /// The GIF maker and its three modes.
+  static const gifMaker = 'GIF maker';
+  static const gifFromVideo = 'From video';
+  static const gifFromImages = 'From images';
+  static const gifToMp4 = 'GIF to MP4';
+
+  /// Tool screen headers.
+  static const editPdf = 'PDF editor';
+  static const editPdfBody =
+      'Merge, split, reorder, shrink or unlock PDFs, make them from images, or save pages as images.';
   static const videoToGif = 'Video to GIF';
   static const videoToGifBody = 'Turn a part of a video into an animated GIF.';
   static const imagesToGif = 'Images to GIF';
   static const imagesToGifBody = 'Make an animated GIF from photos.';
   static const gifToVideo = 'GIF to MP4';
   static const gifToVideoBody = 'Turn a GIF into a video that plays everywhere.';
-  static const trimVideo = 'Trim video';
-  static const trimVideoBody = 'Keep the clips you want, or cut some out.';
-  static const muteVideo = 'Mute video';
-  static const muteVideoBody = 'Remove the sound from a video.';
-  static const resizeImage = 'Resize image';
-  static const resizeImageBody = 'Make an image bigger or smaller.';
-  static const editImage = 'Rotate & crop';
-  static const editImageBody = 'Turn, flip or crop an image.';
+  static const editVideo = 'Video editor';
+  static const editVideoBody = 'Trim, split, merge and reframe videos, remove their sound or add your own.';
+  static const editImage = 'Image editor';
+  static const editImageBody = 'Turn, flip, crop or resize an image, or change its format.';
 
   /// Source section.
   static const pickFile = 'Pick a file';
@@ -603,11 +602,13 @@ abstract final class ToolsMessages {
   static const fromLibraryBody = 'Files already in your Library';
   static const fromPhotos = 'From Photos';
   static const fromPhotosBody = 'Photos and videos on this device';
+  static const fromPhotosPagesBody = 'Photos on this device';
   static const fromFiles = 'From Files';
-  static const filesPdfBody = 'PDF files on this device';
+  static const filesPagesBody = 'PDF, JPG, PNG, WebP or HEIC files';
   static const filesImagesBody = 'JPG, PNG, WebP or HEIC files';
   static const filesVideoBody = 'MP4, MOV, MKV or WebM files';
   static const filesGifBody = 'GIF files on this device';
+  static const filesAudioBody = 'MP3, M4A, WAV, FLAC or OGG files';
   static const reading = 'Reading…';
   static const addMore = 'Add more';
   static const clearAll = 'Clear';
@@ -623,25 +624,24 @@ abstract final class ToolsMessages {
 
   /// Picked files of the wrong type.
   static const wrongTypeImages = "That isn't an image. Pick JPG, PNG, WebP or HEIC files.";
-  static const wrongTypePdf = "That isn't a PDF.";
+  static const wrongTypePages = "That isn't a PDF or an image.";
   static const wrongTypeVideo = "That isn't a video. Pick an MP4, MOV, MKV or WebM file.";
   static const wrongTypeGif = "That isn't a GIF.";
+  static const wrongTypeAudio = "That isn't an audio file. Pick an MP3, M4A, WAV, FLAC or OGG file.";
 
   /// Failures. {title} the file's name.
   static const unreadablePdf = "This PDF can't be opened. It may be damaged.";
   static const wrongPassword = 'That password is wrong.';
   static const pdfFailed = "The PDF couldn't be made. Try again with other files.";
-  static const lockedPdf = 'This PDF is password protected. Unlock it with Unlock PDF first.';
+  static const lockedPdf = 'This PDF is password protected. Enter its password first.';
   static const noPages = 'There are no pages left to save.';
   static const failed = "The tool couldn't finish. Try other settings.";
   static String imageUnreadable(String title) => "“$title” couldn't be read.";
 
   /// Library titles of results. {title} the first input's title.
-  static String mergedTitle(String title) => '$title (merged)';
   static String imagesTitle(String title) => '$title and more';
 
-  /// Images to PDF options.
-  static const pageSize = 'Page size';
+  /// PDF editor: pictures that become pages.
   static const pageFit = 'Fit image';
   static const pageA4 = 'A4';
   static const pageLetter = 'Letter';
@@ -655,7 +655,7 @@ abstract final class ToolsMessages {
   static const marginLarge = 'Large';
   static const orientationFitNote = 'Fit image makes each page the size of its image.';
 
-  /// PDF to images options. {dpi} dots per inch.
+  /// PDF editor: saving images. {dpi} dots per inch.
   static const imageFormat = 'Format';
   static const quality = 'Quality';
   static const dpiScreen = 'Screen';
@@ -669,33 +669,40 @@ abstract final class ToolsMessages {
   static const splitEvery = 'Every few pages';
   static const splitRanges = 'Ranges';
   static const pagesPerPart = 'Pages per part';
-  static const rangesLabel = 'Page ranges';
   static const rangesHint = 'e.g. 1-3, 5, 8-10';
   static const rangesInvalid = 'Use page numbers and ranges like 1-3, 5.';
   static String splitParts(int count) => count == 1 ? 'Makes 1 PDF' : 'Makes $count PDFs';
 
-  /// Organize pages. {number} 1-based page number.
-  static const pages = 'Pages';
-  static const pagesHint =
-      'Press and hold a page, then drop it where it should go. Rotate or delete pages with their buttons.';
-  static const loadingPages = 'Loading pages…';
-  static const rotatePage = 'Rotate';
-  static const deletePage = 'Delete';
-  static const resetPages = 'Reset';
+  /// PDF editor: pages and tools. {number} 1-based page number, {count} pages.
+  static const pagesHint = 'Tap pages to select them. Press and hold one to drag it somewhere else.';
   static String page(int number) => 'Page $number';
+  static String pagesSelected(int count) => count == 1 ? '1 page selected' : '$count pages selected';
+  static const pickPages = 'Pick PDFs or images';
+  static const addPages = 'Add pages';
+  static const selectAll = 'Select all';
+  static const selectNone = 'Select none';
 
-  /// Compress PDF options.
+  /// PDF editor: the save sheet. {count} images.
+  static const saveFile = 'Save file';
+  static const onePdf = 'One PDF';
+  static const severalPdfs = 'Several PDFs';
+  static const asImages = 'Images';
+  static const savePdfs = 'Save PDFs';
+  static const imagePages = 'Pages made from images';
+  static String makesImages(int count) => count == 1 ? 'Makes 1 image' : 'Makes $count images';
+
+  /// PDF editor: smaller PDFs.
   static const compression = 'Compression';
+  static const compressNone = 'None';
   static const compressLight = 'Light';
   static const compressMedium = 'Medium';
   static const compressStrong = 'Strong';
   static const compressNote =
-      "Pages become images, so text can't be selected or searched afterwards. Best for scans and photo PDFs.";
+      "Pages become images, so text can't be selected or searched afterwards. Best for scans and photo PDFs; "
+      'a PDF that would get bigger is left as it is.';
 
-  /// Unlock PDF.
-  static const password = 'Password';
+  /// PDF editor: a locked PDF.
   static const passwordHint = "The PDF's password";
-  static const notLocked = 'This PDF opens without a password. Unlocking removes its print and copy restrictions.';
 
   /// GIF and trim options. {seconds} formatted times.
   static const part = 'Part of the video';
@@ -707,39 +714,84 @@ abstract final class ToolsMessages {
   static const perImage = 'Each image shows for';
   static String seconds(String seconds) => '$seconds s';
   static const longGif = 'Long GIFs get big quickly. Keep it under 10 seconds.';
-  static const exactCut = 'Frame-exact cut';
-  static const exactCutBody = 'Re-encodes the video: slower, but cuts exactly where you set.';
   static const noLength = 'Pick a part longer than a fraction of a second.';
 
-  /// Trim video: keep or remove clips. {number} from 1; {length} formatted.
-  static const keepClips = 'Keep clips';
-  static const removeClips = 'Remove clips';
-  static const clips = 'Clips';
-  static String clip(int number) => 'Clip $number';
-  static const addClip = 'Add clip';
-  static const deleteClip = 'Delete clip';
   static const startHere = 'Start here';
   static const endHere = 'End here';
   static const partHint = 'Play or scrub the video, then set the part with Start here and End here.';
-  static const clipHint = 'Play or scrub the video, then set the selected clip with Start here and End here.';
-  static const addClipToKeep = 'Add a clip to keep.';
-  static const addClipToRemove = 'Add a clip to remove: play the video to the part you want gone, then tap Add clip.';
-  static const removesEverything = 'That removes the whole video. Leave some of it in.';
+  static const noPreview = "This video can't be previewed here. Set the part with the slider and times.";
+
+  /// Video editor: picking, lanes and tools. {lane} a lane's name.
+  static const pickVideos = 'Pick videos';
+  static const videoLane = 'Video';
+  static const videoSoundLane = 'Video sound';
+  static const audio1Lane = 'Audio 1';
+  static const audio2Lane = 'Audio 2';
+  static const addVideo = 'Add video';
+  static const addAudio = 'Add audio';
+  static String addAudioTo(String lane) => 'Add audio to $lane';
+  static String muteLane(String lane) => 'Turn off $lane';
+  static String unmuteLane(String lane) => 'Turn on $lane';
+  static const splitClip = 'Split';
+  static const moveLeft = 'Move left';
+  static const moveRight = 'Move right';
+  static const removeSound = 'Mute';
+  static const restoreSound = 'Unmute';
+  static const undo = 'Undo';
+  static const redo = 'Redo';
+  static const zoomIn = 'Zoom in';
+  static const zoomOut = 'Zoom out';
+  static const playheadLabel = 'Position';
+  static const volume = 'Volume';
+  static const zoom = 'Zoom';
+  static const noSound = 'This clip has no sound.';
+  static const laneOff = 'The sound of this track is turned off.';
+  static const selectHint = 'Tap a clip to trim, move, zoom or change its volume.';
+  static const noEditorPreview = "This clip can't be played here, but you can still edit and save it.";
+
+  /// Both editors: leave and drop the edit.
+  static const exitEditor = 'Exit';
+  static const exitEditorTitle = 'Exit without saving?';
+  static const exitEditorBody = 'Your changes here are dropped. Your files stay as they are.';
+  static const keepEditing = 'Keep editing';
+
+  /// Video editor: the frame. Shapes name where they're used.
+  static const frame = 'Frame';
+  static const shape = 'Shape';
+  static const shapeOriginal = 'Original';
+  static const shapeWide = '16:9 · YouTube, landscape';
+  static const shapeCinema = '21:9 · Cinema';
+  static const shapeVertical = '9:16 · Reels, TikTok, Shorts';
+  static const shapePortrait = '4:5 · Instagram, Facebook feed';
+  static const shapeSquare = '1:1 · Square';
+  static const pictureFit = 'Picture';
+  static const fillFrame = 'Fill';
+  static const fitFrame = 'Fit';
+  static const fillFrameNote = 'Fills the frame and cuts off what sticks out. Drag the video to choose what shows.';
+  static const fitFrameNote = "Shows the whole picture, with black bars where it doesn't fit.";
+  static const zoomNote = 'To zoom, pinch the video or tap a clip and use Zoom. Then drag the video to move it.';
+
+  /// Video editor: the save sheet. {length} formatted.
+  static const save = 'Save';
+  static const saveVideo = 'Save video';
+  static const nothingEdited = 'Nothing has changed yet. Trim, split or add something first.';
   static String resultLength(String length) => 'The new video will be $length long.';
   static const output = 'Save as';
   static const oneVideo = 'One video';
   static const separateVideos = 'Separate videos';
-  static const joinNote = 'Joining clips re-encodes the video, so it takes about as long as converting it.';
-  static const overlapNote = 'Overlapping clips are treated as one.';
-  static const noPreview = "This video can't be previewed here. Set the clips with the slider and times.";
+  static const exactCut = 'Frame-exact cut';
+  static const exactCutBody = 'Re-encodes the video: slower, but cuts exactly where you set.';
+  static const reencodeNote = 'The video is re-encoded, so it takes about as long as converting it.';
+  static const fitNote = "The videos take the first one's shape, with black bars where they don't fit.";
+  static const soundCutNote = 'Sound that goes on after the video ends is cut off.';
 
-  /// Resize options. {width} × {height} pixels, {percent} 0–400.
+  /// Image editor: size. {width} × {height} pixels, {percent} 25–400.
   static const size = 'Size';
   static String percent(int percent) => '$percent%';
   static String dimensions(int width, int height) => '$width × $height px';
   static const upscaleNote = "Bigger images are smoothed and sharpened; they can't gain real detail.";
 
-  /// Rotate & crop options.
+  /// Image editor: turn and crop.
   static const rotate = 'Rotate';
   static const rotateLeft = 'Rotate left';
   static const rotateRight = 'Rotate right';
@@ -753,21 +805,14 @@ abstract final class ToolsMessages {
   static const cropWide = '16:9';
   static const cropPhoto = '3:2';
   static const cropNote = 'The crop is centred.';
-  static const noChanges = 'Rotate, flip or crop the image first.';
+  static const noChanges = 'Change something about the image first.';
 
   /// Start buttons.
-  static const makePdf = 'Make PDF';
   static const saveImages = 'Save images';
-  static const merge = 'Merge';
-  static const split = 'Split';
   static const savePdf = 'Save PDF';
-  static const compress = 'Compress';
   static const unlock = 'Unlock';
   static const makeGif = 'Make GIF';
   static const makeVideo = 'Make MP4';
-  static const trim = 'Trim';
-  static const mute = 'Mute';
-  static const resize = 'Resize';
   static const saveImage = 'Save image';
 
   /// Running job.
@@ -783,7 +828,6 @@ abstract final class ToolsMessages {
   static String sizeChange(String before, String after) => '$before → $after';
   static const addedToLibrary = 'Done and added to your Library';
   static const open = 'Open';
-  static const startOver = 'Start over';
   static const done = 'Done';
 }
 
@@ -810,6 +854,10 @@ abstract final class SettingsMessages {
   static const iphoneCompatibleBody = 'H.264 / HEVC in MP4, so videos play in the iPhone Photos app';
   static const photosToJpg = 'Convert photos to JPG';
   static const photosToJpgBody = 'Off keeps the original WebP or HEIC';
+
+  /// This device section: opens the System page.
+  static const device = 'This device';
+  static const systemBody = 'RAM, CPU, GPU, network, battery and speed tests';
 
   /// Library & storage section.
   static const libraryStorage = 'Library & storage';

@@ -1,32 +1,33 @@
-import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_tool/core/messages/app_messages.dart';
+import 'package:media_tool/domain/models/pdf_edit.dart';
 import 'package:media_tool/domain/models/pdf_layout.dart';
-import 'package:media_tool/ui/features/tools/providers/tool_options/tool_options_notifier.dart';
 import 'package:media_tool/ui/features/tools/views/tool/widgets/choice_section.dart';
 import 'package:media_tool/ui/features/tools/views/tool/widgets/option_note.dart';
 
-/// Compress PDF: how hard, and what it does to text.
-class const CompressPdfOptions({super.key}) extends ConsumerWidget {
+/// How much smaller to make the PDF, and what that does to text.
+class const PdfCompressionSection({
+  super.key,
+  required final PdfExport export,
+  required final void Function(PdfExport Function(PdfExport export) edit) onChanged,
+}) extends StatelessWidget {
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final provider = toolOptionsProvider(.compressPdf);
-    final level = ref.watch(provider.select((state) => state.compressLevel));
-    final notifier = ref.read(provider.notifier);
+  Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: .stretch,
       children: [
-        ChoiceSection<PdfCompressLevel>(
+        ChoiceSection<PdfCompressLevel?>(
           title: ToolsMessages.compression,
           choices: const [
+            (value: null, label: ToolsMessages.compressNone),
             (value: .light, label: ToolsMessages.compressLight),
             (value: .medium, label: ToolsMessages.compressMedium),
             (value: .strong, label: ToolsMessages.compressStrong),
           ],
-          selected: level,
-          onSelected: (level) => notifier.change((state) => state.copyWith(compressLevel: level)),
+          selected: export.compression,
+          onSelected: (level) => onChanged((export) => export.copyWith(compression: () => level)),
         ),
-        const OptionNote(text: ToolsMessages.compressNote),
+        if (export.compression != null) const OptionNote(text: ToolsMessages.compressNote),
       ],
     );
   }

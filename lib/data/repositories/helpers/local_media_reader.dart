@@ -17,6 +17,7 @@ import 'package:media_tool/domain/models/engine_info.dart';
 import 'package:media_tool/domain/models/library_item.dart';
 import 'package:media_tool/domain/models/local_media_info.dart';
 import 'package:media_tool/domain/models/media_kind.dart';
+import 'package:media_tool/domain/models/timeline_art.dart';
 import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 
@@ -184,6 +185,37 @@ final class LocalMediaReader({
       }
     }
     return null;
+  }
+
+  /// [source]'s filmstrip and waveform, written into [folder].
+  Future<TimelineArt> timelineArt(LocalMediaInfo source, String folder) async {
+    Future<String?> draw(String name, List<String> Function(String output) args) async {
+      final output = p.join(folder, name);
+      await for (final event in _engine.ffmpeg('art-${const Uuid().v4()}', args(output))) {
+        if (event is EngineDone) {
+          return output;
+        }
+      }
+      return null;
+    }
+
+    final seconds = source.durationSeconds ?? 0;
+    return TimelineArt(
+      filmstripPath: source.kind == .video && seconds > 0
+          ? await draw(
+              'filmstrip.jpg',
+              (output) => FfmpegCommandBuilder.filmstrip(
+                input: source.path,
+                output: output,
+                durationSeconds: seconds,
+                frames: TimelineArt.frames,
+              ),
+            )
+          : null,
+      waveformPath: source.hasAudio
+          ? await draw('waveform.png', (output) => FfmpegCommandBuilder.waveform(input: source.path, output: output))
+          : null,
+    );
   }
 
   /// A small JPG of [pdf]'s first page written to [output], or null when it

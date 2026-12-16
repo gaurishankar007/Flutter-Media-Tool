@@ -8,7 +8,7 @@ import 'package:media_tool/ui/core/ui/base/buttons/app_icon_button.dart';
 import 'package:video_player/video_player.dart';
 
 /// Play / pause, scrubber with times, and mute for a [VideoPlayerController].
-/// [precise] shows the times to a tenth of a second (Trim video).
+/// [precise] shows the times to a tenth of a second (Video to GIF).
 class const PlayerControls({
   super.key,
   required final VideoPlayerController controller,
