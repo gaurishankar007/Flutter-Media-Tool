@@ -6,21 +6,25 @@ import 'package:media_tool/domain/models/video_edit.dart';
 import 'package:media_tool/ui/core/themes/app_spacing.dart';
 import 'package:media_tool/ui/core/themes/theme.dart';
 import 'package:media_tool/ui/core/ui/base/form/app_slider.dart';
+import 'package:media_tool/ui/features/tools/hooks/editor_playback.dart';
 import 'package:media_tool/ui/features/tools/providers/video_editor/video_editor_notifier.dart';
+import 'package:media_tool/ui/features/tools/views/video_editor/widgets/editor_text_panel.dart';
 
-/// The selected clip's name, part, volume and (videos) zoom. Keeps its height, so the
+/// The selected text's settings, or the selected clip's name, part, volume and (videos) zoom. Keeps its height, so the
 /// timeline doesn't jump when the selection changes.
-class const EditorClipPanel({super.key}) extends ConsumerWidget {
+class const EditorClipPanel({super.key, required final EditorPlayback playback}) extends ConsumerWidget {
   static const _minHeight = 84.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final (selected, muted) = ref.watch(videoEditorProvider.select((state) => (state.selected, state.edit.muted)));
+    final text = ref.watch(videoEditorProvider.select((state) => state.selectedText));
     final notifier = ref.read(videoEditorProvider.notifier);
     final note = context.text.label.copyWith(color: context.colors.textSecondary);
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: _minHeight),
       child: switch (selected) {
+        null when text != null => EditorTextPanel(playback: playback, text: text),
         null => Center(
           child: Text(ToolsMessages.selectHint, textAlign: .center, style: note),
         ),

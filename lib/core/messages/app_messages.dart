@@ -4,6 +4,8 @@
 /// when its wording changes or it's removed. See docs/core/app_messages.md.
 library;
 
+import 'package:media_tool/domain/models/text_overlay.dart';
+
 /// 2: removed DownloadMessages.engineComing (the engine exists now).
 /// 3: EngineMessages.needsLogin and botCheck point to cookies; SettingsMessages engine and
 ///    cookies tiles reworded (cookiesBody, engineBody), defaultQuality →
@@ -48,7 +50,8 @@ library;
 ///     Resize image and Rotate & crop became the Image editor: removed resizeImage, resizeImageBody, resize.
 ///     Pasted links open their preview by themselves: DownloadMessages.preview is only its header now.
 /// 22: the video editor turns and flips clips: added ToolsMessages.mirrorClip / flipClip, reworded selectHint.
-///     Added transitions between clips (ToolsMessages.transition, its looks and notes).
+///     Added transitions between clips (ToolsMessages.transition, its looks and notes) and texts on the
+///     video (ToolsMessages.addText, text…), and SystemMessages.usageNote.
 const kMessagesVersion = 22;
 
 /// System notifications for running and finished jobs.
@@ -809,6 +812,68 @@ abstract final class ToolsMessages {
   static String transitionShortened(String seconds) =>
       'These clips are short, so this transition takes $seconds s.';
 
+  /// Video editor: texts on the video.
+  static const textLane = 'Text';
+  static const addText = 'Add text';
+  static const editText = 'Edit text';
+  static const textHint = 'Type your text';
+  static const textTitle = 'Title';
+  static const textTitleBody = 'Big text in the middle';
+  static const textSubtitle = 'Subtitle';
+  static const textSubtitleBody = 'A line at the bottom, on a dark box';
+  static const textCaption = 'Caption';
+  static const textCaptionBody = 'Bold words that come in one by one';
+  static const textWatermark = 'Watermark';
+  static const textWatermarkBody = 'Your name in a corner, for the whole video';
+  static String textSample(TextKind kind) => switch (kind) {
+    .title => 'Your title',
+    .subtitle => 'Your subtitle',
+    .caption => 'Your caption here',
+    .watermark => '@yourname',
+  };
+  static const textStyle = 'Style';
+  static const textShadow = 'Shadow';
+  static const textOutline = 'Outline';
+  static const textBox = 'Dark box';
+  static const textLabel = 'Colour label';
+  static const textNeon = 'Neon';
+  static const textFaint = 'See-through';
+  static const textFont = 'Font';
+  static const textFontBold = 'Bold';
+  static const textFontClean = 'Clean';
+  static const textFontSerif = 'Serif';
+  static const textFontTypewriter = 'Typewriter';
+  static const textColour = 'Colour';
+  static String textTint(TextTint tint) => switch (tint) {
+    .white => 'White',
+    .black => 'Black',
+    .yellow => 'Yellow',
+    .orange => 'Orange',
+    .red => 'Red',
+    .pink => 'Pink',
+    .purple => 'Purple',
+    .blue => 'Blue',
+    .cyan => 'Cyan',
+    .green => 'Green',
+  };
+  static const textMotion = 'Animation';
+  static const textMotionNone = 'None';
+  static const textMotionFade = 'Fade';
+  static const textMotionSlideUp = 'Slide up';
+  static const textMotionPop = 'Pop';
+  static const textMotionTypewriter = 'Typing';
+  static const textMotionWords = 'Word by word';
+  static const textPlace = 'Position';
+  static const textTop = 'Top';
+  static const textMiddle = 'Middle';
+  static const textBottom = 'Bottom';
+  static const textTopLeft = 'Top left';
+  static const textTopRight = 'Top right';
+  static const textBottomLeft = 'Bottom left';
+  static const textBottomRight = 'Bottom right';
+  static const textPlaceNote = 'You can also drag the text on the video, and pinch it to resize.';
+  static const textWholeVideo = 'Show for the whole video';
+
   /// Video editor: the save sheet. {length} formatted.
   static const save = 'Save';
   static const saveVideo = 'Save video';
@@ -1033,6 +1098,9 @@ abstract final class SystemMessages {
   static const network = 'Network';
   static const storage = 'Storage';
   static const battery = 'Battery';
+
+  /// Tools and Convert: the CPU / GPU / RAM row.
+  static const usageNote = 'How busy this device is right now, all apps together';
 
   /// What each metric covers (System page cards).
   static const memoryBody = 'Memory in use by all apps and the system';

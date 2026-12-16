@@ -4,6 +4,7 @@ import 'package:media_tool/domain/models/crop_rect.dart';
 import 'package:media_tool/domain/models/local_media_info.dart';
 import 'package:media_tool/domain/models/media_kind.dart';
 import 'package:media_tool/domain/models/pdf_edit.dart';
+import 'package:media_tool/domain/models/text_overlay.dart';
 import 'package:media_tool/domain/models/video_edit.dart';
 
 /// One run of a tool from the Tools tab. The PDF editor runs
@@ -110,6 +111,8 @@ final class const EditVideoRequest({required final VideoEdit edit}) extends Medi
 
   List<TimelineClip> get sounds => edit.heardSounds;
 
+  List<TextOverlay> get texts => edit.shownTexts;
+
   double volumeOf(TimelineClip clip) => edit.volumeOf(.video, clip);
 
   /// One file per clip. Added sound runs across clips, so it needs one video.
@@ -133,6 +136,7 @@ final class const EditVideoRequest({required final VideoEdit edit}) extends Medi
   bool get canCopy =>
       (separate || clips.length == 1) &&
       sounds.isEmpty &&
+      texts.isEmpty &&
       !reframes &&
       clips.every((clip) => volumeOf(clip) == 1 || volumeOf(clip) == 0);
 
@@ -143,12 +147,18 @@ final class const EditVideoRequest({required final VideoEdit edit}) extends Medi
 
   /// Only the sound changes on one whole video: its picture is copied.
   bool get copiesPicture =>
-      !copies && !reframes && clips.length == 1 && clips.single.isWhole && clips.single.source.hasIphoneVideo;
+      !copies &&
+      !reframes &&
+      texts.isEmpty &&
+      clips.length == 1 &&
+      clips.single.isWhole &&
+      clips.single.source.hasIphoneVideo;
 
   /// The output would be the source as it is.
   bool get changesNothing =>
       clips.length == 1 &&
       sounds.isEmpty &&
+      texts.isEmpty &&
       !reframes &&
       clips.single.isWhole &&
       (volumeOf(clips.single) == 1 || !clips.single.source.hasAudio);

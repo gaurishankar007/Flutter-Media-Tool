@@ -2,7 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:media_tool/ui/core/themes/app_spacing.dart';
 import 'package:media_tool/ui/core/themes/theme.dart';
 
-/// A single-line text field on a raised, rounded surface (passwords, page ranges).
+/// A text field on a raised, rounded surface (passwords, page ranges). Grows
+/// up to [maxLines]; one line by default.
 class const AppTextField({
   super.key,
   required final String hint,
@@ -11,13 +12,17 @@ class const AppTextField({
   final IconData? icon,
   final bool obscure = false,
   final TextInputType? keyboardType,
+  final int maxLines = 1,
+
+  /// Focused at once with everything selected, so typing replaces it.
+  final bool replaces = false,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     return Container(
-      height: 48,
-      padding: const .symmetric(horizontal: AppSpacing.md),
+      constraints: const BoxConstraints(minHeight: 48),
+      padding: const .symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
       decoration: BoxDecoration(
         color: colors.surfaceRaised,
         borderRadius: AppRadius.mdAll,
@@ -35,6 +40,10 @@ class const AppTextField({
               autocorrect: !obscure,
               enableSuggestions: !obscure,
               keyboardType: keyboardType,
+              minLines: 1,
+              maxLines: maxLines,
+              autofocus: replaces,
+              selectAllOnFocus: replaces,
               style: context.text.body,
               decoration: InputDecoration(
                 hintText: hint,

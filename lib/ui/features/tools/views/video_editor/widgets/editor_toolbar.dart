@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_tool/core/messages/app_messages.dart';
+import 'package:media_tool/domain/models/text_overlay.dart';
 import 'package:media_tool/domain/models/video_edit.dart';
 import 'package:media_tool/ui/core/themes/app_spacing.dart';
 import 'package:media_tool/ui/core/ui/base/sheets/app_bottom_sheet.dart';
@@ -9,6 +12,7 @@ import 'package:media_tool/ui/features/tools/hooks/editor_playback.dart';
 import 'package:media_tool/ui/features/tools/providers/video_editor/video_editor_notifier.dart';
 import 'package:media_tool/ui/features/tools/views/video_editor/widgets/editor_frame_sheet.dart';
 import 'package:media_tool/ui/features/tools/views/video_editor/widgets/editor_pick.dart';
+import 'package:media_tool/ui/features/tools/views/video_editor/widgets/editor_text_sheet.dart';
 import 'package:media_tool/ui/features/tools/views/video_editor/widgets/editor_transition_sheet.dart';
 import 'package:media_tool/ui/features/tools/widgets/editor_tool_button.dart';
 
@@ -22,12 +26,25 @@ class const EditorToolbar({super.key, required final EditorPlayback playback, fi
     final notifier = ref.read(videoEditorProvider.notifier);
     final reading = state.isReading;
     final (lane, clip) = state.selected ?? (null, null);
+    final text = state.selectedText;
     final index = lane == .video ? state.edit.video.indexWhere((other) => other.id == clip?.id) : -1;
     final hasSound = clip != null && clip.source.hasAudio && !state.edit.muted.contains(lane);
 
-    /// Trims [clip] to the playhead, which then stays on the new edge.
+    /// Trims [clip] (or [text]) to the playhead, which then stays on the new edge.
     void trimHere({required bool start}) {
       final position = playback.position.value;
+      if (text != null && !text.wholeVideo) {
+        notifier.changeText(
+          text.id,
+          (text) => start
+              ? text.copyWith(
+                  at: math.min(position, text.endsAt - TextOverlay.minSeconds),
+                  length: text.endsAt - position,
+                )
+              : text.copyWith(length: position - text.at),
+        );
+        return;
+      }
       if (clip == null || !clip.contains(position)) {
         return;
       }
@@ -49,6 +66,8 @@ class const EditorToolbar({super.key, required final EditorPlayback playback, fi
       return clips.skip(1).reduce((a, b) => (a.at - position).abs() <= (b.at - position).abs() ? a : b).id;
     }
 
+    final canTrim = clip != null || (text != null && !text.wholeVideo);
+
     final tools = [
       EditorToolButton(
         icon: Symbols.video_call_rounded,
@@ -61,6 +80,11 @@ class const EditorToolbar({super.key, required final EditorPlayback playback, fi
         onPressed: reading || state.isEmpty
             ? null
             : () => showAddAudioSheet(context, ref, lane: state.audioTarget, at: playback.position.value),
+      ),
+      EditorToolButton(
+        icon: Symbols.title_rounded,
+        label: ToolsMessages.addText,
+        onPressed: state.isEmpty ? null : () => showAddTextSheet(context, ref, playback: playback),
       ),
       EditorToolButton(
         icon: Symbols.aspect_ratio_rounded,
@@ -82,12 +106,12 @@ class const EditorToolbar({super.key, required final EditorPlayback playback, fi
       EditorToolButton(
         icon: Symbols.first_page_rounded,
         label: ToolsMessages.startHere,
-        onPressed: clip == null ? null : () => trimHere(start: true),
+        onPressed: canTrim ? () => trimHere(start: true) : null,
       ),
       EditorToolButton(
         icon: Symbols.last_page_rounded,
         label: ToolsMessages.endHere,
-        onPressed: clip == null ? null : () => trimHere(start: false),
+        onPressed: canTrim ? () => trimHere(start: false) : null,
       ),
       EditorToolButton(
         icon: Symbols.rotate_left_rounded,
@@ -128,7 +152,7 @@ class const EditorToolbar({super.key, required final EditorPlayback playback, fi
         icon: Symbols.delete_rounded,
         label: CommonMessages.delete,
         destructive: true,
-        onPressed: clip == null ? null : notifier.removeSelected,
+        onPressed: clip == null && text == null ? null : notifier.removeSelected,
       ),
     ];
     if (wraps) {

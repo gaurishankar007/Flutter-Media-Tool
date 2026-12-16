@@ -19,6 +19,7 @@ import 'package:media_tool/ui/features/tools/views/video_editor/widgets/timeline
 import 'package:media_tool/ui/features/tools/views/video_editor/widgets/timeline_playhead.dart';
 import 'package:media_tool/ui/features/tools/views/video_editor/widgets/timeline_ruler.dart';
 import 'package:media_tool/ui/features/tools/views/video_editor/widgets/timeline_sound_clip.dart';
+import 'package:media_tool/ui/features/tools/views/video_editor/widgets/timeline_texts.dart';
 import 'package:media_tool/ui/features/tools/views/video_editor/widgets/timeline_transition_button.dart';
 import 'package:media_tool/ui/features/tools/views/video_editor/widgets/timeline_trim_handle.dart';
 
@@ -74,6 +75,7 @@ class const TimelineLanes({
             (metrics.soundTop, metrics.sound),
             (metrics.top(.audio1), metrics.sound),
             (metrics.top(.audio2), metrics.sound),
+            (metrics.textTop, metrics.text),
           ])
             Positioned(
               left: 0,
@@ -131,6 +133,13 @@ class const TimelineLanes({
                       : () => showAddAudioSheet(context, ref, lane: lane, at: playback.position.value),
                 ),
               ),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: metrics.textTop,
+            height: metrics.text,
+            child: TimelineTexts(playback: playback, metrics: metrics, pixelsPerSecond: pixelsPerSecond),
+          ),
           if (state.selected case (final lane, final clip))
             for (final atStart in [true, false])
               Positioned(

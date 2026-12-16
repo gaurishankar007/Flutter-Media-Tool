@@ -45,6 +45,15 @@ class const TimelineHeaders({super.key, required final TimelineMetrics metrics})
                   onPressed: () => notifier.toggleLane(lane),
                 ),
               ),
+            SizedBox(
+              height: metrics.text,
+              child: TimelineLaneHeader(
+                icon: Symbols.title_rounded,
+                name: ToolsMessages.textLane,
+                label: ToolsMessages.textLane,
+                compact: metrics.compact,
+              ),
+            ),
           ],
         ),
       ),

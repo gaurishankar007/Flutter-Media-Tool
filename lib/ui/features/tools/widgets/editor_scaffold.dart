@@ -2,12 +2,14 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_tool/core/messages/app_messages.dart';
+import 'package:media_tool/ui/core/themes/app_spacing.dart';
 import 'package:media_tool/ui/core/ui/base/buttons/ghost_button.dart';
 import 'package:media_tool/ui/core/ui/base/layout/screen_back_button.dart';
 import 'package:media_tool/ui/core/ui/base/layout/screen_header.dart';
 import 'package:media_tool/ui/core/ui/base/layout/screen_scroll_view.dart';
 import 'package:media_tool/ui/core/ui/base/text/section_header.dart';
 import 'package:media_tool/ui/core/utils/extensions/ref_extension.dart';
+import 'package:media_tool/ui/features/system/widgets/system_usage_strip.dart';
 import 'package:media_tool/ui/features/tools/models/tool.dart';
 import 'package:media_tool/ui/features/tools/providers/tool_job/tool_job_notifier.dart';
 import 'package:media_tool/ui/features/tools/views/tool/widgets/tool_job_panel.dart';
@@ -49,6 +51,10 @@ class const EditorScaffold({
         children: [
           const ScreenBackButton(),
           ScreenHeader(title: tool.title, subtitle: tool.body),
+          const Padding(
+            padding: .only(bottom: AppSpacing.lg),
+            child: SystemUsageStrip(),
+          ),
           if (!job.hasJob) ...[
             SectionHeader(title: sourcesTitle),
             sources,

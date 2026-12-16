@@ -14,6 +14,7 @@ import 'package:media_tool/data/services/platform/media_engine/engine_event.dart
 import 'package:media_tool/data/services/platform/media_engine/ffmpeg_slot.dart';
 import 'package:media_tool/data/services/platform/media_engine/media_engine.dart';
 import 'package:media_tool/data/services/platform/media_engine/parsers/ffmpeg_progress_parser.dart';
+import 'package:media_tool/data/services/platform/text_overlay_renderer.dart';
 import 'package:media_tool/domain/models/job_progress.dart';
 import 'package:media_tool/domain/models/local_media_info.dart';
 import 'package:media_tool/domain/models/tool_event.dart';
@@ -31,6 +32,7 @@ final class MediaToolRunner({
   required final LocalMediaReader _reader,
   required final ImageService _images,
   required final ImageConvertService _decoder,
+  required final TextOverlayRenderer _texts,
   required final FileService _files,
   required final ErrorHandler _errorHandler,
 }) with ToolRunnerSteps {
@@ -155,10 +157,20 @@ final class MediaToolRunner({
   Stream<ToolEvent> _editVideo(String jobId, EditVideoRequest request, String workDir) async* {
     final clips = request.clips;
     if (!request.separate) {
+      var texts = const <TextPictures>[];
+      final failed = await attempt(
+        'tools.video.texts',
+        () async => texts = await _renderTexts(request, clips, workDir),
+        fallback: ToolsMessages.failed,
+      );
+      if (failed != null) {
+        yield ToolFailed(failed);
+        return;
+      }
       final output = p.join(workDir, 'output.${request.copies ? _copyExtension(clips.single.source) : 'mp4'}');
       yield* _video(
         jobId,
-        request.copies ? [_copyClip(request, clips.single, output)] : _composed(request, clips, output),
+        request.copies ? [_copyClip(request, clips.single, output)] : _composed(request, clips, output, texts),
         output,
         workDir,
         durationSeconds: request.edit.videoSeconds,
@@ -206,18 +218,40 @@ final class MediaToolRunner({
     sound: request.volumeOf(clip) > 0,
   );
 
+  /// The saved video's size, following [first] as it shows.
+  static ({int width, int height}) _frameOf(VideoEdit edit, TimelineClip first) {
+    final (width, height) = (first.source.width ?? 1280, first.source.height ?? 720);
+    return first.quarterTurns.isOdd ? edit.shape.sizeFor(height, width) : edit.shape.sizeFor(width, height);
+  }
+
+  Future<List<TextPictures>> _renderTexts(EditVideoRequest request, List<TimelineClip> clips, String workDir) async {
+    final frame = _frameOf(request.edit, clips.first);
+    return [
+      for (final (index, text) in request.texts.indexed)
+        ...await _texts.render(
+          text,
+          from: request.edit.spanOf(text).from,
+          to: request.edit.spanOf(text).to,
+          width: frame.width,
+          height: frame.height,
+          dir: workDir,
+          name: 'text-$index',
+        ),
+    ];
+  }
+
   /// The commands that make [clips] and the added sounds into one MP4, best first.
-  List<List<String>> _composed(EditVideoRequest request, List<TimelineClip> clips, String output) {
+  List<List<String>> _composed(
+    EditVideoRequest request,
+    List<TimelineClip> clips,
+    String output, [
+    List<TextPictures> texts = const [],
+  ]) {
     final edit = request.edit;
     final first = clips.first.source;
     final mixes = !request.separate && request.mixesSources;
-    final (width, height) = (first.width ?? 1280, first.height ?? 720);
     final blends = !request.separate && edit.hasTransitions;
-    final canvas = !mixes && !blends && !clips.any(edit.reframes)
-        ? null
-        : clips.first.quarterTurns.isOdd
-        ? edit.shape.sizeFor(height, width)
-        : edit.shape.sizeFor(width, height);
+    final canvas = !mixes && !blends && texts.isEmpty && !clips.any(edit.reframes) ? null : _frameOf(edit, clips.first);
     return [
       for (final encoder in [if (request.copiesPicture) null, ..._encoders()])
         FfmpegCommandBuilder.editVideo(
@@ -250,6 +284,7 @@ final class MediaToolRunner({
             for (final sound in request.sounds)
               (path: sound.source.path, start: sound.start, length: sound.length, volume: sound.volume, at: sound.at),
           ],
+          texts: texts,
           output: output,
           encoder: encoder,
           canvas: canvas,

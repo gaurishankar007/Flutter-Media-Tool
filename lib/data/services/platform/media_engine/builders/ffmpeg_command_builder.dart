@@ -389,7 +389,8 @@ abstract final class FfmpegCommandBuilder {
   /// different files). A clip with an `overlap` (seconds) comes in over the end
   /// of the one before with its `transition`; that needs a [canvas] and
   /// [evenRate]. [sounds] are mixed on top, `at`
-  /// seconds in, and cut where the video ends. With no [encoder] the first
+  /// seconds in, and cut where the video ends. [texts] are numbered PNGs laid on
+  /// top in order; the last of each stays until `to`. With no [encoder] the first
   /// clip's picture is copied (one whole H.264 / HEVC clip); [hevcTag] then
   /// marks HEVC for Apple. See docs/engine/ffmpeg_recipes.md#tools.
   static List<String> editVideo({
@@ -410,6 +411,7 @@ abstract final class FfmpegCommandBuilder {
     >
     clips,
     required List<({String path, double start, double length, double volume, double at})> sounds,
+    List<({String pattern, double rate, double from, double to, int x, int y})> texts = const [],
     required String output,
     required String? encoder,
     ({int width, int height})? canvas,
@@ -461,9 +463,19 @@ abstract final class FfmpegCommandBuilder {
         ..._joined(
           [for (final clip in clips) (length: clip.length, transition: clip.transition, overlap: clip.overlap)],
           hasSound: hasSound,
+          pictureLabel: texts.isEmpty ? '[v]' : '[o0]',
           soundLabel: base,
           width: canvas?.width ?? 0,
         ),
+      // The finer timebase first: in its own (one tick a picture) `from` would be rounded.
+      for (final (index, text) in texts.indexed) ...[
+        '[${clips.length + sounds.length + index}:v:0]format=rgba,settb=AVTB,setpts=PTS-STARTPTS+${_at(text.from)}/TB[t$index]',
+        [
+          '[o$index][t$index]overlay=x=${text.x}:y=${text.y}:eof_action=repeat',
+          ":enable='gte(t,${_at(text.from)})*lt(t,${_at(text.to)})'",
+          if (index == texts.length - 1) '[v]' else '[o${index + 1}]',
+        ].join(),
+      ],
       for (final (index, sound) in sounds.indexed)
         [
           '[${clips.length + index}:a:0]asetpts=PTS-STARTPTS',
@@ -492,6 +504,7 @@ abstract final class FfmpegCommandBuilder {
         clip.path,
       ],
       for (final sound in sounds) ...['-ss', _at(sound.start), '-t', _at(sound.length), '-i', sound.path],
+      for (final text in texts) ...['-framerate', text.rate.toStringAsFixed(4), '-i', text.pattern],
       '-filter_complex',
       graph,
       '-map',
@@ -608,12 +621,13 @@ abstract final class FfmpegCommandBuilder {
     ];
   }
 
-  /// The graph steps that join `[v0]`, `[a0]`, `[v1]`… into `[v]` and
-  /// [soundLabel]. Clips between two transitions are joined with hard cuts
+  /// The graph steps that join `[v0]`, `[a0]`, `[v1]`… into
+  /// [pictureLabel] and [soundLabel]. Clips between two transitions are joined with hard cuts
   /// first, then each group is blended into what came before.
   static List<String> _joined(
     List<({double length, VideoTransition transition, double overlap})> clips, {
     required bool hasSound,
+    required String pictureLabel,
     required String soundLabel,
     required int width,
   }) {
@@ -631,7 +645,7 @@ abstract final class FfmpegCommandBuilder {
       if (hasSound) sound,
     ].join();
     if (groups.length == 1) {
-      return [cut(groups.single, '[v]', soundLabel)];
+      return [cut(groups.single, pictureLabel, soundLabel)];
     }
     final steps = <String>[];
     var length = 0.0;
@@ -648,7 +662,7 @@ abstract final class FfmpegCommandBuilder {
         final (before, beforeSound) = number == 1 ? ('[p0]', '[g0]') : ('[x${number - 1}]', '[y${number - 1}]');
         steps.add(
           '$before[p$number]${_transition(transition, from: from, seconds: overlap, width: width)}'
-          '${isLast ? '[v]' : '[x$number]'}',
+          '${isLast ? pictureLabel : '[x$number]'}',
         );
         if (hasSound) {
           steps.add(

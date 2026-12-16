@@ -2,6 +2,7 @@ import 'package:auto_route/auto_route.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:media_tool/core/messages/app_messages.dart';
+import 'package:media_tool/ui/core/themes/app_spacing.dart';
 import 'package:media_tool/ui/core/ui/base/layout/screen_back_button.dart';
 import 'package:media_tool/ui/core/ui/base/layout/screen_header.dart';
 import 'package:media_tool/ui/core/ui/base/layout/screen_scroll_view.dart';
@@ -21,6 +22,7 @@ import 'package:media_tool/ui/features/convert/views/convert/widgets/result_acti
 import 'package:media_tool/ui/features/convert/views/convert/widgets/source_preview.dart';
 import 'package:media_tool/ui/features/convert/views/convert/widgets/source_tiles.dart';
 import 'package:media_tool/ui/features/convert/views/convert/widgets/video_compress_options.dart';
+import 'package:media_tool/ui/features/system/widgets/system_usage_strip.dart';
 
 /// Tools → Convert & compress: pick a file → convert or compress → result,
 /// in one screen.
@@ -57,6 +59,10 @@ class const ConvertScreen({super.key}) extends ConsumerWidget {
         children: [
           const ScreenBackButton(),
           const ScreenHeader(title: ConvertMessages.title, subtitle: ConvertMessages.subtitle),
+          const Padding(
+            padding: .only(bottom: AppSpacing.lg),
+            child: SystemUsageStrip(),
+          ),
           if (job.hasJob)
             if (job.done) const ConvertResultSection() else const ConvertJobPanel()
           else if (source == null) ...[

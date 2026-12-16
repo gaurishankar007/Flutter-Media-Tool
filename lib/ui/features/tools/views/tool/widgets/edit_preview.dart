@@ -19,6 +19,9 @@ class const EditPreview({
 }) extends StatelessWidget {
   static const _maxHeight = 320.0;
 
+  /// Leaves room for the controls on phones.
+  static const _screenShare = 0.3;
+
   @override
   Widget build(BuildContext context) {
     final image = AspectRatio(
@@ -35,7 +38,7 @@ class const EditPreview({
       ),
     );
     return ConstrainedBox(
-      constraints: const BoxConstraints(maxHeight: _maxHeight),
+      constraints: BoxConstraints(maxHeight: math.min(_maxHeight, MediaQuery.sizeOf(context).height * _screenShare)),
       child: ClipRRect(
         borderRadius: AppRadius.mdAll,
         child: ColoredBox(

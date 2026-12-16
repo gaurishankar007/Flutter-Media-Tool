@@ -7,6 +7,7 @@ import 'package:media_tool/ui/features/tools/hooks/editor_playback.dart';
 import 'package:media_tool/ui/features/tools/providers/video_editor/video_editor_notifier.dart';
 import 'package:media_tool/ui/features/tools/views/video_editor/widgets/clip_picture.dart';
 import 'package:media_tool/ui/features/tools/views/video_editor/widgets/framed_clip.dart';
+import 'package:media_tool/ui/features/tools/views/video_editor/widgets/text_overlay_layer.dart';
 import 'package:media_tool/ui/features/tools/views/video_editor/widgets/transition_picture.dart';
 
 /// The frame under the playhead, in the shape it's saved in; tap plays or
@@ -37,9 +38,13 @@ class const EditorPreview({super.key, required final EditorPlayback playback}) e
                   onTap: playback.toggle,
                   onFramed: ({zoom, panX, panY}) =>
                       ref.read(videoEditorProvider.notifier).frameClip(clip.id, zoom: zoom, panX: panX, panY: panY),
-                  child: entering == null
-                      ? ClipPicture(edit: playback.edit, clip: clip, controller: controller)
-                      : ValueListenableBuilder(
+                  child: Stack(
+                    fit: .expand,
+                    children: [
+                      if (entering == null)
+                        ClipPicture(edit: playback.edit, clip: clip, controller: controller)
+                      else
+                        ValueListenableBuilder(
                           valueListenable: playback.position,
                           builder: (context, _, _) => TransitionPicture(
                             transition: entering.transition,
@@ -52,6 +57,9 @@ class const EditorPreview({super.key, required final EditorPlayback playback}) e
                             ),
                           ),
                         ),
+                      TextOverlayLayer(playback: playback),
+                    ],
+                  ),
                 ),
               if (playback.failed)
                 Align(

@@ -2,7 +2,12 @@ import 'package:media_tool/domain/models/video_edit.dart';
 
 /// Where the timeline's rows sit. [compact] (phones) keeps them low but still
 /// easy to touch.
-final class const TimelineMetrics({required final bool compact}) {
+final class const TimelineMetrics({
+  required final bool compact,
+
+  /// Rows of texts; an empty lane still has one.
+  final int textRows = 1,
+}) {
   /// Room before 0:00, so the first clip's start handle can be grabbed.
   static const inset = 24.0;
 
@@ -28,5 +33,11 @@ final class const TimelineMetrics({required final bool compact}) {
 
   double height(TimelineLane lane) => lane.isAudio ? sound : video;
 
-  double get total => soundTop + (sound + gap) * 3;
+  double get textRow => compact ? 30 : 32;
+
+  double get textTop => soundTop + (sound + gap) * 3;
+
+  double get text => textRow * textRows;
+
+  double get total => textTop + text + gap;
 }

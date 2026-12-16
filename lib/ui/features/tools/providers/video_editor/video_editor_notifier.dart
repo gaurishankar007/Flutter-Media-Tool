@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -7,6 +9,7 @@ import 'package:media_tool/core/types/types.dart';
 import 'package:media_tool/domain/models/library_item.dart';
 import 'package:media_tool/domain/models/local_media_info.dart';
 import 'package:media_tool/domain/models/pick_source.dart';
+import 'package:media_tool/domain/models/text_overlay.dart';
 import 'package:media_tool/domain/models/timeline_art.dart';
 import 'package:media_tool/domain/models/tool_request.dart';
 import 'package:media_tool/domain/models/video_edit.dart';
@@ -130,6 +133,8 @@ class VideoEditorNotifier extends BaseNotifier<VideoEditorState> {
             if (other.id != clip.id) other,
         ]),
       );
+    } else if (state.selectedText case final text?) {
+      removeText(text.id);
     }
   });
 
@@ -186,6 +191,55 @@ class VideoEditorNotifier extends BaseNotifier<VideoEditorState> {
       );
     }
   });
+
+  /// Adds a text at [at] seconds and selects it. Returns its id.
+  String addText(TextKind kind, double at) => runFlow('editor.addText', () {
+    // At the very end it would hardly show.
+    final start = math.max<double>(0, math.min(at, state.edit.videoSeconds - 1));
+    final text = TextOverlay.of(kind, id: _newId(), text: ToolsMessages.textSample(kind), at: start);
+    _apply(state.edit.copyWith(texts: [...state.edit.texts, text]), select: text.id);
+    return text.id;
+  });
+
+  /// [tag] joins continuous changes (typing, dragging) into one undo step.
+  void changeText(String id, TextOverlay Function(TextOverlay text) change, {String? tag}) =>
+      runFlow('editor.changeText', () {
+        TextOverlay limited(TextOverlay text) => text.copyWith(
+          at: math.max(0, text.at),
+          length: math.max(TextOverlay.minSeconds, text.length),
+          size: text.size.clamp(TextOverlay.minSize, TextOverlay.maxSize),
+          x: text.x.clamp(0, 1),
+          y: text.y.clamp(0, 1),
+        );
+        _apply(
+          state.edit.copyWith(
+            texts: [
+              for (final text in state.edit.texts)
+                if (text.id == id) limited(change(text)) else text,
+            ],
+          ),
+          tag: tag == null ? null : 'text-$tag-$id',
+        );
+      });
+
+  /// Drops text [id] if nothing was typed.
+  void removeBlankText(String id) {
+    if (state.edit.texts.any((text) => text.id == id && text.isBlank)) {
+      removeText(id);
+    }
+  }
+
+  void removeText(String id) => runFlow(
+    'editor.removeText',
+    () => _apply(
+      state.edit.copyWith(
+        texts: [
+          for (final text in state.edit.texts)
+            if (text.id != id) text,
+        ],
+      ),
+    ),
+  );
 
   void setShape(VideoShape shape) => runFlow('editor.setShape', () => _apply(state.edit.copyWith(shape: shape)));
 

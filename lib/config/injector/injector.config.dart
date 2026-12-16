@@ -110,6 +110,8 @@ import 'package:media_tool/data/services/platform/system_monitor/system_monitor_
     as _i338;
 import 'package:media_tool/data/services/platform/system_monitor/windows_system_monitor_service.dart'
     as _i868;
+import 'package:media_tool/data/services/platform/text_overlay_renderer.dart'
+    as _i335;
 import 'package:media_tool/data/services/remote/engine_release_service.dart'
     as _i759;
 import 'package:media_tool/data/services/remote/extractors/facebook_photo_extractor.dart'
@@ -177,6 +179,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i991.ScreenAwakeService>(
       () => _i991.ScreenAwakeService(),
+    );
+    gh.lazySingleton<_i335.TextOverlayRenderer>(
+      () => _i335.TextOverlayRenderer(),
     );
     gh.lazySingleton<_i948.PdfService>(() => _i948.PdfServiceImpl());
     gh.lazySingleton<_i338.SystemMonitorService>(
@@ -411,17 +416,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i883.MediaFileDownloader>(
       () => _i883.MediaFileDownloader(http: gh<_i191.SiteHttpClient>()),
     );
-    gh.lazySingleton<_i420.MediaToolRunner>(
-      () => _i420.MediaToolRunner(
-        engine: gh<_i11.MediaEngine>(),
-        slot: gh<_i847.FfmpegSlot>(),
-        reader: gh<_i4.LocalMediaReader>(),
-        images: gh<_i879.ImageService>(),
-        decoder: gh<_i990.ImageConvertService>(),
-        files: gh<_i600.FileService>(),
-        errorHandler: gh<_i166.ErrorHandler>(),
-      ),
-    );
     gh.lazySingleton<_i601.LibraryRepository>(
       () => _i728.LibraryRepositoryImpl(
         localService: gh<_i202.LibraryLocalService>(),
@@ -434,16 +428,14 @@ extension GetItInjectableX on _i174.GetIt {
         errorHandler: gh<_i166.ErrorHandler>(),
       ),
     );
-    gh.lazySingleton<_i114.ToolRepository>(
-      () => _i499.ToolRepositoryImpl(
-        reader: gh<_i4.LocalMediaReader>(),
-        pdfRunner: gh<_i33.PdfToolRunner>(),
-        mediaRunner: gh<_i420.MediaToolRunner>(),
-        pdf: gh<_i948.PdfService>(),
+    gh.lazySingleton<_i420.MediaToolRunner>(
+      () => _i420.MediaToolRunner(
         engine: gh<_i11.MediaEngine>(),
-        picker: gh<_i1017.MediaPickerService>(),
-        library: gh<_i202.LibraryLocalService>(),
-        directories: gh<_i1027.AppDirectories>(),
+        slot: gh<_i847.FfmpegSlot>(),
+        reader: gh<_i4.LocalMediaReader>(),
+        images: gh<_i879.ImageService>(),
+        decoder: gh<_i990.ImageConvertService>(),
+        texts: gh<_i335.TextOverlayRenderer>(),
         files: gh<_i600.FileService>(),
         errorHandler: gh<_i166.ErrorHandler>(),
       ),
@@ -473,9 +465,6 @@ extension GetItInjectableX on _i174.GetIt {
         errorHandler: gh<_i166.ErrorHandler>(),
       ),
     );
-    gh.factory<_i237.RunToolUseCase>(
-      () => _i237.RunToolUseCase(tools: gh<_i114.ToolRepository>()),
-    );
     gh.lazySingleton<_i413.MediaRepository>(
       () => _i156.MediaRepositoryImpl(
         engine: gh<_i11.MediaEngine>(),
@@ -486,6 +475,20 @@ extension GetItInjectableX on _i174.GetIt {
         releases: gh<_i759.EngineReleaseService>(),
         slot: gh<_i847.FfmpegSlot>(),
         lengthCheck: gh<_i128.OutputLengthCheck>(),
+      ),
+    );
+    gh.lazySingleton<_i114.ToolRepository>(
+      () => _i499.ToolRepositoryImpl(
+        reader: gh<_i4.LocalMediaReader>(),
+        pdfRunner: gh<_i33.PdfToolRunner>(),
+        mediaRunner: gh<_i420.MediaToolRunner>(),
+        pdf: gh<_i948.PdfService>(),
+        engine: gh<_i11.MediaEngine>(),
+        picker: gh<_i1017.MediaPickerService>(),
+        library: gh<_i202.LibraryLocalService>(),
+        directories: gh<_i1027.AppDirectories>(),
+        files: gh<_i600.FileService>(),
+        errorHandler: gh<_i166.ErrorHandler>(),
       ),
     );
     gh.lazySingleton<_i665.PostRepository>(
@@ -507,6 +510,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i966.ConvertMediaUseCase>(
       () => _i966.ConvertMediaUseCase(convert: gh<_i377.ConvertRepository>()),
+    );
+    gh.factory<_i237.RunToolUseCase>(
+      () => _i237.RunToolUseCase(tools: gh<_i114.ToolRepository>()),
     );
     gh.factory<_i1046.DownloadMediaUseCase>(
       () => _i1046.DownloadMediaUseCase(

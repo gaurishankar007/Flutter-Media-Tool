@@ -11,21 +11,22 @@ import 'package:media_tool/ui/features/tools/providers/video_editor/video_editor
 import 'package:media_tool/ui/features/tools/views/video_editor/widgets/editor_clip_panel.dart';
 import 'package:media_tool/ui/features/tools/views/video_editor/widgets/editor_preview.dart';
 import 'package:media_tool/ui/features/tools/views/video_editor/widgets/editor_save_sheet.dart';
+import 'package:media_tool/ui/features/tools/views/video_editor/widgets/editor_stack.dart';
 import 'package:media_tool/ui/features/tools/views/video_editor/widgets/editor_timeline.dart';
 import 'package:media_tool/ui/features/tools/views/video_editor/widgets/editor_toolbar.dart';
 import 'package:media_tool/ui/features/tools/widgets/editor_top_bar.dart';
 
 /// The editor itself: preview, timeline and tools.
 ///
-/// Phones and small tablets stack them, with the tools in a thumb-reach strip
-/// at the bottom; wide windows put the clip's settings and tools in a side
-/// panel and give the timeline the full width. Too low for a stack (a phone on
-/// its side), everything scrolls.
+/// Phones and small tablets stack them, with the tools always in a thumb-reach
+/// strip at the bottom; wide windows put the clip's settings and tools in a
+/// side panel and give the timeline the full width. A phone on its side shows
+/// the preview next to the timeline. Where the timeline doesn't fit, it
+/// scrolls, never the preview or the tools.
 class const EditorWorkspace({super.key}) extends HookConsumerWidget {
   static const _panelWidth = 320.0;
-  static const _minStackHeight = 680.0;
-  static const _minWideHeight = 520.0;
-  static const _scrollPreviewShare = 0.4;
+  static const _minWideHeight = 560.0;
+  static const _sidePreviewShare = 2 / 5;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -65,9 +66,9 @@ class const EditorWorkspace({super.key}) extends HookConsumerWidget {
           builder: (context, constraints) {
             final type = ScreenType.fromWidth(constraints.maxWidth);
             final wide = type == .desktop;
-            final scrolls = constraints.maxHeight < (wide ? _minWideHeight : _minStackHeight);
+            final low = constraints.maxHeight < _minWideHeight;
             final preview = EditorPreview(playback: playback);
-            final timeline = EditorTimeline(playback: playback, compact: type == .phone);
+            final timeline = EditorTimeline(playback: playback, compact: type == .phone || low);
             final top = [
               EditorTopBar(
                 onUndo: canUndo ? notifier.undo : null,
@@ -78,7 +79,7 @@ class const EditorWorkspace({super.key}) extends HookConsumerWidget {
               if (reading) const GradientProgressBar(),
             ];
 
-            if (wide && !scrolls) {
+            if (wide && !low) {
               return Column(
                 children: [
                   ...top,
@@ -96,7 +97,7 @@ class const EditorWorkspace({super.key}) extends HookConsumerWidget {
                               crossAxisAlignment: .stretch,
                               spacing: AppSpacing.lg,
                               children: [
-                                const EditorClipPanel(),
+                                EditorClipPanel(playback: playback),
                                 EditorToolbar(playback: playback, wraps: true),
                               ],
                             ),
@@ -110,22 +111,28 @@ class const EditorWorkspace({super.key}) extends HookConsumerWidget {
                 ],
               );
             }
-            final stack = Column(
+            final settings = Padding(
+              padding: const .fromLTRB(AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, 0),
+              child: EditorClipPanel(playback: playback),
+            );
+            final editing = SingleChildScrollView(child: Column(children: [timeline, settings]));
+            return Column(
               children: [
                 ...top,
-                if (scrolls)
-                  SizedBox(height: constraints.maxHeight * _scrollPreviewShare, child: preview)
-                else
-                  Expanded(child: preview),
-                timeline,
-                const Padding(
-                  padding: .fromLTRB(AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, 0),
-                  child: EditorClipPanel(),
+                Expanded(
+                  child: low && constraints.maxWidth > constraints.maxHeight
+                      ? Row(
+                          crossAxisAlignment: .stretch,
+                          children: [
+                            SizedBox(width: constraints.maxWidth * _sidePreviewShare, child: preview),
+                            Expanded(child: editing),
+                          ],
+                        )
+                      : EditorStack(preview: preview, editing: editing),
                 ),
                 EditorToolbar(playback: playback),
               ],
             );
-            return scrolls ? SingleChildScrollView(child: stack) : stack;
           },
         ),
       ),

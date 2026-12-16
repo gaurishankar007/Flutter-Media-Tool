@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:equatable/equatable.dart';
 import 'package:media_tool/domain/models/local_media_info.dart';
+import 'package:media_tool/domain/models/text_overlay.dart';
 import 'package:media_tool/domain/models/video_shape.dart';
 import 'package:media_tool/domain/models/video_transition.dart';
 
@@ -152,6 +153,9 @@ final class const VideoEdit({
   final List<TimelineClip> audio1 = const [],
   final List<TimelineClip> audio2 = const [],
 
+  /// Texts on top of the video; later ones are drawn over earlier ones.
+  final List<TextOverlay> texts = const [],
+
   /// Lanes whose sound is switched off ([TimelineLane.video]: the videos' own sound).
   final Set<TimelineLane> muted = const {},
 
@@ -180,8 +184,40 @@ final class const VideoEdit({
   double get videoSeconds => video.lastOrNull?.endsAt ?? 0;
 
   /// The video, or further when a sound goes on after it.
-  double get totalSeconds =>
-      [...audio1, ...audio2].fold(videoSeconds, (longest, clip) => math.max(longest, clip.endsAt));
+  double get totalSeconds => [
+    for (final clip in [...audio1, ...audio2]) clip.endsAt,
+    for (final text in texts)
+      if (!text.wholeVideo) text.endsAt,
+  ].fold(videoSeconds, math.max);
+
+  /// When [text] shows (seconds): cut off where the video ends.
+  ({double from, double to}) spanOf(TextOverlay text) =>
+      text.wholeVideo ? (from: 0, to: videoSeconds) : (from: text.at, to: math.min(text.endsAt, videoSeconds));
+
+  /// The texts that show: not blank, and starting before the video ends.
+  List<TextOverlay> get shownTexts => [
+    for (final text in texts)
+      if (!text.isBlank && spanOf(text).to - spanOf(text).from > 0.05) text,
+  ];
+
+  /// [texts] in as few timeline rows as they need without overlapping, at most
+  /// [most] (the rest share the last one).
+  List<List<TextOverlay>> textRows({int most = 3}) {
+    final rows = <List<TextOverlay>>[];
+    double endOf(TextOverlay text) => text.wholeVideo ? math.max(videoSeconds, text.endsAt) : text.endsAt;
+    double startOf(TextOverlay text) => text.wholeVideo ? 0 : text.at;
+    for (final text in [...texts]..sort((a, b) => startOf(a).compareTo(startOf(b)))) {
+      final free = rows.where((row) => endOf(row.last) <= startOf(text) + 0.001).firstOrNull;
+      if (free != null) {
+        free.add(text);
+      } else if (rows.length < most) {
+        rows.add([text]);
+      } else {
+        rows.last.add(text);
+      }
+    }
+    return rows;
+  }
 
   (TimelineLane, TimelineClip)? find(String? id) {
     for (final name in TimelineLane.values) {
@@ -208,7 +244,7 @@ final class const VideoEdit({
   /// [separate], and possible: added sound runs across clips, so it needs one video.
   bool get savesSeparately => separate && canSeparate;
 
-  bool get canSeparate => video.length > 1 && heardSounds.isEmpty && !hasTransitions;
+  bool get canSeparate => video.length > 1 && heardSounds.isEmpty && shownTexts.isEmpty && !hasTransitions;
 
   /// How long (seconds) video clip [index] shows together with the one before.
   double overlapAt(int index) => overlapOf(index > 0 ? video[index - 1] : null, video[index]);
@@ -349,6 +385,7 @@ final class const VideoEdit({
     List<TimelineClip>? video,
     List<TimelineClip>? audio1,
     List<TimelineClip>? audio2,
+    List<TextOverlay>? texts,
     Set<TimelineLane>? muted,
     VideoShape? shape,
     bool? fills,
@@ -358,6 +395,7 @@ final class const VideoEdit({
     video: video ?? this.video,
     audio1: audio1 ?? this.audio1,
     audio2: audio2 ?? this.audio2,
+    texts: texts ?? this.texts,
     muted: muted ?? this.muted,
     shape: shape ?? this.shape,
     fills: fills ?? this.fills,
@@ -368,5 +406,5 @@ final class const VideoEdit({
   static List<TimelineClip> _sorted(List<TimelineClip> clips) => [...clips]..sort((a, b) => a.at.compareTo(b.at));
 
   @override
-  List<Object?> get props => [video, audio1, audio2, muted, shape, fills, separate, exact];
+  List<Object?> get props => [video, audio1, audio2, texts, muted, shape, fills, separate, exact];
 }

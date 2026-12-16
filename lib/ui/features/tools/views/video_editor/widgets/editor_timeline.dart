@@ -12,7 +12,7 @@ import 'package:media_tool/ui/features/tools/views/video_editor/widgets/timeline
 import 'package:media_tool/ui/features/tools/views/video_editor/widgets/timeline_metrics.dart';
 import 'package:media_tool/ui/features/tools/views/video_editor/widgets/timeline_zoom_buttons.dart';
 
-/// The transport over the timeline: the videos, their own sound, and two lanes for added sound.
+/// The transport over the timeline: the videos, their own sound, two lanes for added sound, and the texts.
 /// Scrolls sideways once zoomed in, and follows the playhead while playing.
 class const EditorTimeline({super.key, required final EditorPlayback playback, required final bool compact})
     extends HookConsumerWidget {
@@ -22,7 +22,8 @@ class const EditorTimeline({super.key, required final EditorPlayback playback, r
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final total = ref.watch(videoEditorProvider.select((state) => math.max<double>(state.edit.totalSeconds, 1)));
-    final metrics = TimelineMetrics(compact: compact);
+    final rows = ref.watch(videoEditorProvider.select((state) => state.edit.textRows().length));
+    final metrics = TimelineMetrics(compact: compact, textRows: math.max(1, rows));
     final scroll = useScrollController();
     final zoom = useState<double>(1);
     final scale = useRef<double>(1);

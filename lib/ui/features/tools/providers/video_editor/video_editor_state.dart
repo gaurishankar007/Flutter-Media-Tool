@@ -3,7 +3,7 @@ part of 'video_editor_notifier.dart';
 final class const VideoEditorState({
   final VideoEdit edit = const VideoEdit(),
 
-  /// The clip being edited, in any lane.
+  /// The clip or text being edited, in any lane.
   final String? selectedId,
 
   /// Earlier and undone edits, latest last.
@@ -20,6 +20,9 @@ final class const VideoEditorState({
   bool get isEmpty => edit.video.isEmpty;
 
   (TimelineLane, TimelineClip)? get selected => edit.find(selectedId);
+
+  /// The text being edited; then nothing is [selected].
+  TextOverlay? get selectedText => edit.texts.where((text) => text.id == selectedId).firstOrNull;
 
   /// What Save runs; null until there's a video and something changed.
   EditVideoRequest? get request {
