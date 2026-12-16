@@ -93,15 +93,20 @@ The video and PDF editors are full-screen pages built on `EditorScaffold`:
 
 `VideoEditorScreen` edits a `VideoEdit` (`lib/domain/models/video_edit.dart`): a video lane and two audio lanes of `TimelineClip`s.
 
-- **Video lane:** clips always follow each other without gaps. Trim with the handles, split at the playhead, reorder, delete, add more videos.
+- **Video lane:** clips always follow each other without gaps, overlapping only in a transition. Trim with the handles, split at the playhead, reorder, delete, add more videos.
 - **Sound:** each clip has its own volume and Mute; a lane's speaker button turns the whole lane off. **Audio 1** and **Audio 2** take sound files that can be moved, trimmed and split; sounds in one lane never overlap (`placed` finds the nearest free spot). Sound that goes on after the video is cut off.
 - **Frame** (`VideoShape`): Original, 16:9, 21:9, 9:16, 4:5, 1:1, with **Fill** (cut off what sticks out) or **Fit** (black bars). Each clip can be zoomed 1–4× and moved: pinch or drag on the preview, or use the Zoom slider.
+- **Rotate and flip:** Rotate left / right, **Mirror** (left to right) and **Flip** (top to bottom) for the selected clip. A clip stores one form of each result: `quarterTurns`, then `mirrored`. The part in view stays in view, and the filmstrip turns too. With the Original shape, the frame follows the first clip as it shows; clips that don't match get black bars (`mixesShapes`).
+- **Transitions** (`VideoTransition`): the round button where two clips meet, or **Transition** in the toolbar, opens `EditorTransitionSheet`: the style, its length (0.3–2 s) and **Use between all clips** (3 clips or more). A choice plays at once (`EditorPlayback.playRange`).
+  - Styles: Crossfade, Fade through black, Slide, Slide back, Wipe, Soft wipe, Swipe up / down, Whip pan, Whip up, Zoom in, Flash, Glitch, Blur, Circle, Clock, Doors, Shutter, Iris, Box, Squeeze, Blinds, Black and white.
+  - The transition belongs to the clip that comes in, and is ignored while that clip is first. The second half of a split starts without one.
+  - Both clips show at once, so the video gets shorter by the overlap, at most half of either clip (`VideoEdit.overlapOf`). Added sound stays where it is. The clips' own sound crossfades.
 - **Timeline:** filmstrips and waveforms (`TimelineArt`, made by ffmpeg in the background), a ruler, a playhead, and zoom.
-- **Playback** (`EditorPlayback`) plays the edit without rendering it: one player per video (at most 3 open, phones have few hardware decoders) and one per added sound, sought and silenced as the playhead passes. The preview and the export both place pictures with `VideoEdit.pictureOf`, so they match. Linux has no player: a note says the clip can't be played, but editing and saving work.
+- **Playback** (`EditorPlayback`) plays the edit without rendering it: one player per video (at most 3 open, phones have few hardware decoders) and one per added sound, sought and silenced as the playhead passes. The preview and the export both place pictures with `VideoEdit.pictureOf`, so they match. In a transition the leaving clip leads the clock and the one coming in follows on its own player (a file on both sides gets a second one); `TransitionPicture` draws the look with the maths of the export's filters (glitch and blurs are close, not exact; Clock has a hard edge). Linux has no player: a note says the clip can't be played, but editing and saving work.
 - **Layout** follows `ScreenType`: the panes are arranged for phone, tablet and desktop widths.
 - **Shortcuts** (desktop): Space plays / pauses, S splits, Delete / Backspace removes, ← → step 0.1 s (1 s with Shift), ⌘Z / Ctrl+Z undoes, with Shift redoes.
 
-The save sheet offers **One video** or **Separate videos** (several clips and no added sound). **Frame-exact cut** appears when the streams could be copied; otherwise a note says the video is re-encoded.
+The save sheet offers **One video** or **Separate videos** (several clips, no added sound and no transitions). **Frame-exact cut** appears when the streams could be copied; otherwise a note says the video is re-encoded.
 
 ## PDF Editor
 
@@ -148,7 +153,7 @@ All are keep-alive, so picks, edits and jobs survive leaving the screen.
 
 | Provider | Owns | Key methods |
 | --- | --- | --- |
-| `videoEditorProvider` (`VideoEditorNotifier`) | `VideoEdit`, selected clip, timeline art, undo / redo | `pickVideos()`, `pickAudio(lane, at)`, `split(at)`, `trim()`, `moveSound()`, `moveSelected()`, `removeSelected()`, `setVolume()`, `frameClip()`, `setShape()`, `setFills()`, `toggleLane()`, `setSeparate()`, `setExact()`, `undo()`, `redo()`, `clear()` |
+| `videoEditorProvider` (`VideoEditorNotifier`) | `VideoEdit`, selected clip, timeline art, undo / redo | `pickVideos()`, `pickAudio(lane, at)`, `split(at)`, `trim()`, `moveSound()`, `moveSelected()`, `removeSelected()`, `setVolume()`, `frameClip()`, `rotateSelected()`, `flipSelectedHorizontally()`, `flipSelectedVertically()`, `setTransition()`, `useTransitionEverywhere()`, `setShape()`, `setFills()`, `toggleLane()`, `setSeparate()`, `setExact()`, `undo()`, `redo()`, `clear()` |
 | `pdfEditorProvider` (`PdfEditorNotifier`) | Pages, selection, locked PDFs, page thumbnails, `PdfExport`, undo / redo | `pick()`, `unlock()`, `removeLocked()`, `toggle()`, `toggleAll()`, `rotateSelected()`, `moveSelected()`, `deleteSelected()`, `drop(id, target:)`, `changeExport()`, `undo()`, `redo()`, `clear()` |
 | `toolSourcesProvider(tool)` (family) | The picked `LocalMediaInfo`s in order | `pick()`, `pickFromLibrary()`, `remove()`, `reorder()`, `clear()` |
 | `toolOptionsProvider(tool)` (family) | The options, and the `ToolRequest` or `problem` they make | `change(edit)`, `setRange()`, `setRangeStart()`, `setRangeEnd()`, `rotateImage()` |
@@ -195,9 +200,9 @@ flowchart LR
 `MediaToolRunner` takes the shared `FfmpegSlot` first (see [Media Engine](../engine/media_engine.md#concurrency)). Arguments come from `FfmpegCommandBuilder` (commands in [ffmpeg Recipes](../engine/ffmpeg_recipes.md#tools)).
 
 - **Video editor:**
-  - **Stream copy** when each output is one clip with its sound as it is or gone, and not reframed. Cuts land on keyframes unless **Frame-exact cut** is on. The container is kept, except AVI / 3GP → MKV and M4V → MP4.
+  - **Stream copy** when each output is one clip with its sound as it is or gone, and not turned, flipped or reframed. Cuts land on keyframes unless **Frame-exact cut** is on. The container is kept, except AVI / 3GP → MKV and M4V → MP4.
   - **Picture copied, sound redone** when only the sound of one whole H.264 / HEVC video changes.
-  - **Re-encode** otherwise: one `editVideo` command, tried encoder by encoder. Clips from different files take the first one's frame (or the chosen shape) at 30 fps.
+  - **Re-encode** otherwise: one `editVideo` command, tried encoder by encoder. Clips from different files take the first one's frame (or the chosen shape) at 30 fps; transitions also make it 30 fps.
   - Neighbouring clips that only were split are joined again first (`joinedVideo`).
 - **Video to GIF:** one pass with `palettegen` / `paletteuse`.
 - **Images to GIF:** each image → JPG (platform decoder) → `fitFrame` on a white canvas → `gifFromFrames`.

@@ -1,6 +1,6 @@
 # App Messages
 
-> Status: built. File: `lib/core/messages/app_messages.dart`. Current `kMessagesVersion`: `21`.
+> Status: built. File: `lib/core/messages/app_messages.dart`. Current `kMessagesVersion`: `22`.
 
 Every string the app writes itself (toasts, dialog text, empty and error states, button labels, semantic labels, validator errors) lives in one catalog. Never write a user-facing literal at the call site.
 
@@ -71,6 +71,7 @@ Areas, in file order:
 | 19 | Trim video and Mute video became the Video editor: removed their cards and clip strings from `ToolsMessages`; added `editVideo`, the editor's lanes, tools and save sheet, and audio picking. |
 | 20 | The seven PDF tools became the PDF editor: removed their cards and start buttons; added `editPdf`, its tools and save sheet. Both editors: `startOver` became `exitEditor`. Video editor: added frame, shapes and zoom. |
 | 21 | System moved into Settings: removed `NavMessages.system`, added `SettingsMessages.device` / `systemBody`. Tools is one grid: a short text per card, `gifMaker`. Resize image and Rotate & crop became the Image editor. `DownloadMessages.preview` is only the preview's header (links open by themselves). |
+| 22 | The video editor turns and flips clips: added `ToolsMessages.mirrorClip` / `flipClip`, reworded `selectHint`. Added transitions between clips (`ToolsMessages.transition…`). |
 
 ## Localisation
 

@@ -177,7 +177,16 @@ ffmpeg ... -ss 2.000 -t 8.000 -i a.mp4 -ss 0.000 -t 5.000 -i b.mp4 -ss 0.000 -t 
   -map "[v]" -map "[a]" <video args> -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart out.mp4
 ```
 
-- `<picture>`: `scale=trunc(iw/2)*2:trunc(ih/2)*2` when the frame stays the source's. Otherwise `crop=…,scale=…,pad=<frame>:(ow-iw)/2:(oh-ih)/2,setsar=1[,fps=30],format=yuv420p`: crop to what shows (zoom, position, Fill), scale, then black bars (Fit). `fps=30` only when clips come from different files.
+- `<picture>`: `scale=trunc(iw/2)*2:trunc(ih/2)*2` when the frame stays the source's. Otherwise `crop=…,scale=…,pad=<frame>:(ow-iw)/2:(oh-ih)/2,setsar=1[,fps=30],format=yuv420p`: crop to what shows (zoom, position, Fill), scale, then black bars (Fit). `fps=30` only when clips come from different files or there's a transition. A turned clip starts with `transpose=1` (per clockwise quarter; `transpose=2` for three), a mirrored one then adds `hflip`.
+- **Transitions:** clips between two transitions are joined with `concat` first; each group is then blended into what came before. `offset` is where the incoming clip starts on the timeline:
+
+  ```
+  [v0][a0]concat=n=1:v=1:a=1[c0][g0];[c0]fps=30,settb=AVTB,tpad=stop_mode=clone:stop_duration=0.5[p0];\
+  [v1][a1]concat=n=1:v=1:a=1[c1][g1];[c1]fps=30,settb=AVTB[p1];\
+  [p0][p1]xfade=transition=slideleft:duration=0.500:offset=7.500[v];[g0][g1]acrossfade=d=0.500:c1=qsin:c2=qsin[base]
+  ```
+
+  `xfade` needs the same size, steady rate and time base on both sides; `tpad` covers a picture that ends a little before its clip. Whip pan and Whip up add `avgblur` along the movement, Glitch adds `chromashift`, both with `enable='between(t,…)'` so the rest of the video isn't touched. Only `xfade` looks that older ffmpeg versions have are used (none of the 6.1+ `wind` / 7.0+ `cover` and `reveal` ones).
 - `<format>`: `aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo`. Each clip's sound is padded or cut to its picture's length so later clips stay in sync; a silent clip gets `anullsrc`. With no sound at all the audio chains are left out (`a=0`).
 - **Only the sound of one whole H.264 / HEVC video changes:** the picture is mapped with `-map 0:v:0 -c:v copy` (`-tag:v hvc1` for HEVC) and only the audio chain runs. A re-encode follows if that fails.
 - Video args are the same fixed-quality ones as GIF → MP4 above, tried encoder by encoder.

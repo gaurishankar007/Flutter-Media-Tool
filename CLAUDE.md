@@ -163,7 +163,7 @@ Engine files aren't committed: after cloning run `macos/scripts/fetch_engine_bin
 2. **Preview** before downloading, opened by itself when a link is pasted (thumbnail, title, in-app playback when possible, all photos of a post) and pick the **quality** (Best/4K/1440p/1080p/720p/480p; MP3 320/192/128).
 3. Save into the **app's own folder**; a **Library** shows everything, with Save to Photos, Save to Files, Save to folder (many items, posts in subfolders), Share, Delete, and a "remove from app?" prompt after a confirmed save. Finished jobs on the Download page have **Share** and **Remove**.
 4. **Convert and compress** local files (from the Library, Photos or Files): video ↔ MP4/MKV/WebM/MOV, video → MP3/M4A, image ↔ JPG/PNG/WebP/HEIC, smaller videos and images.
-6. **Tools** tab: video editor (trim, split, reorder, merge, two added sound lanes, volume, social-media shapes, zoom), PDF editor (merge, split, reorder, rotate, delete, compress, unlock, images ↔ PDF), GIF maker (video → GIF, images → GIF, GIF → MP4), image editor (turn, flip, crop, resize). Results go into the Library (several outputs are grouped into one post).
+6. **Tools** tab: video editor (trim, split, reorder, merge, two added sound lanes, volume, social-media shapes, rotate, flip, zoom, transitions), PDF editor (merge, split, reorder, rotate, delete, compress, unlock, images ↔ PDF), GIF maker (video → GIF, images → GIF, GIF → MP4), image editor (turn, flip, crop, resize). Results go into the Library (several outputs are grouped into one post).
 5. **iPhone-compatible** output by default (HEVC or H.264 + AAC in MP4, `hvc1` tag), so files play in the iPhone Photos app.
 
 ### Running on your own devices
