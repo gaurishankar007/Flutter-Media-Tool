@@ -1,6 +1,6 @@
 # Media Tool
 
-**Paste a link, pick a quality, and keep the video, audio or photos.** Media Tool is a Flutter app for **Android, iOS, macOS, Windows and Linux**. It downloads from YouTube, Facebook, Instagram, Threads, X/Twitter and TikTok, keeps everything in its own Library, converts or compresses media files, and has a video editor, a PDF editor, a GIF maker and an image editor. It also shows live device stats.
+**Paste a link, pick a quality, and keep the video, audio or photos.** Media Tool is a Flutter app for **Android, iOS, macOS, Windows and Linux**. It downloads from YouTube, Facebook, Instagram, Threads, X/Twitter and TikTok, keeps everything in its own Library, converts or compresses media files, and has a video editor, a PDF editor, a GIF maker and an image editor. It's also a simple, free way to [make content for social media](#make-content-for-social-media).
 
 Everything runs **on your device**. There is no server, account, analytics or crash reporting. Your cookies, history and errors never leave the device.
 
@@ -53,6 +53,7 @@ Get the latest version from the **[Releases page](https://github.com/gaurishanka
 
 - [Screenshots](#screenshots)
 - [What you can do](#what-you-can-do)
+- [Make content for social media](#make-content-for-social-media)
 - [Supported sites](#supported-sites)
 - [The four tabs](#the-four-tabs)
 - [How to use it](#how-to-use-it)
@@ -88,6 +89,18 @@ Get the latest version from the **[Releases page](https://github.com/gaurishanka
 | Download private or login-only posts | Import a `cookies.txt` for that site. It's used only for that site. |
 | Keep it working when sites change | One-tap yt-dlp engine update, plus a daily check for new versions |
 | Watch your device | **Settings → System** shows live network speed, battery, RAM, CPU, GPU and storage, including how much space Media Tool's files take (whatever the platform supports) |
+
+## Make content for social media
+
+Media Tool also works as a small content studio for YouTube, Facebook, Instagram and TikTok. It isn't a professional editing suite, but it covers the everyday steps in one free app, with no account and no Media Tool watermark.
+
+1. **Collect your clips.** Add videos from your phone or computer, or download your own posts and footage you're allowed to reuse.
+2. **Edit the video.** Cut and merge clips, add music or a voice-over, and use filters, transitions, titles and captions. Add your channel name as a watermark.
+3. **Fit the platform.** Pick 9:16 for Reels, Shorts and TikTok, 16:9 for YouTube, or 4:5 and 1:1 for feed posts.
+4. **Prepare the thumbnail.** Crop a picture to 16:9 or 9:16 and resize it in the image editor. It can't add text to pictures yet.
+5. **Post it.** Share the result, or save it to Photos or Files, and upload it from your own account.
+
+> **Use clips you have the right to post:** your own, licensed or Creative Commons ones (follow their terms, such as giving credit), or ones whose owner said yes. Editing someone else's video or adding a filter doesn't make it yours, and platforms can still remove it or claim it.
 
 ## Supported sites
 
