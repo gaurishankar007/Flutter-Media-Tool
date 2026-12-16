@@ -7,16 +7,21 @@ import 'package:media_tool/ui/core/ui/base/layout/pinned_action_bar.dart';
 /// scrim, keyboard-aware, scrolls when taller than the screen.
 ///
 /// Pass [ownLayout] when [child] builds its own [AppBottomSheet], e.g. to pin
-/// a bottom action that depends on its state.
-Future<T?> showAppBottomSheet<T>(BuildContext context, {required Widget child, bool ownLayout = false}) =>
-    showModalBottomSheet<T>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      barrierColor: context.colors.scrim,
-      constraints: const BoxConstraints(maxWidth: 640),
-      builder: (_) => ownLayout ? child : AppBottomSheet(child: child),
-    );
+/// a bottom action that depends on its state. Without [dims] the page behind
+/// keeps its colours, for sheets that change how it looks.
+Future<T?> showAppBottomSheet<T>(
+  BuildContext context, {
+  required Widget child,
+  bool ownLayout = false,
+  bool dims = true,
+}) => showModalBottomSheet<T>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  barrierColor: dims ? context.colors.scrim : Colors.transparent,
+  constraints: const BoxConstraints(maxWidth: 640),
+  builder: (_) => ownLayout ? child : AppBottomSheet(child: child),
+);
 
 /// The padded, scrollable body of a bottom sheet with an optional [title].
 /// A [bottomAction] stays pinned under the scrolling body, above the

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:media_tool/domain/models/video_edit.dart';
 import 'package:media_tool/ui/core/utils/local_media.dart';
+import 'package:media_tool/ui/features/tools/views/video_editor/widgets/filtered_picture.dart';
 import 'package:video_player/video_player.dart';
 
 /// [clip]'s picture filling the frame it's put in the way [edit] saves it:
@@ -45,7 +46,10 @@ class const ClipPicture({
               // Turned first, then mirrored, like ffmpeg's filters.
               child: Transform.flip(
                 flipX: clip.mirrored,
-                child: RotatedBox(quarterTurns: clip.quarterTurns, child: child),
+                child: RotatedBox(
+                  quarterTurns: clip.quarterTurns,
+                  child: FilteredPicture(filter: clip.filter, amount: clip.filterAmount, child: child),
+                ),
               ),
             ),
           ),

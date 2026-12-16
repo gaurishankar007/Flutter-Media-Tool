@@ -128,8 +128,8 @@ final class const EditVideoRequest({required final VideoEdit edit}) extends Medi
   bool get mixesShapes =>
       mixesSources || clips.any((clip) => clip.quarterTurns.isOdd != clips.first.quarterTurns.isOdd);
 
-  /// A clip is turned, zoomed or put in another shape, so its picture is redrawn.
-  bool get reframes => clips.any(edit.reframes);
+  /// A clip is turned, zoomed, filtered or put in another shape, so its picture is redrawn.
+  bool get redraws => clips.any((clip) => clip.filter != .none || edit.reframes(clip));
 
   /// Each file is one clip with its sound as it is or gone, so the streams can
   /// be copied (cuts then land on keyframes) unless exact is asked for.
@@ -137,7 +137,7 @@ final class const EditVideoRequest({required final VideoEdit edit}) extends Medi
       (separate || clips.length == 1) &&
       sounds.isEmpty &&
       texts.isEmpty &&
-      !reframes &&
+      !redraws &&
       clips.every((clip) => volumeOf(clip) == 1 || volumeOf(clip) == 0);
 
   bool get copies => canCopy && !(edit.exact && cuts);
@@ -148,7 +148,7 @@ final class const EditVideoRequest({required final VideoEdit edit}) extends Medi
   /// Only the sound changes on one whole video: its picture is copied.
   bool get copiesPicture =>
       !copies &&
-      !reframes &&
+      !redraws &&
       texts.isEmpty &&
       clips.length == 1 &&
       clips.single.isWhole &&
@@ -159,7 +159,7 @@ final class const EditVideoRequest({required final VideoEdit edit}) extends Medi
       clips.length == 1 &&
       sounds.isEmpty &&
       texts.isEmpty &&
-      !reframes &&
+      !redraws &&
       clips.single.isWhole &&
       (volumeOf(clips.single) == 1 || !clips.single.source.hasAudio);
 

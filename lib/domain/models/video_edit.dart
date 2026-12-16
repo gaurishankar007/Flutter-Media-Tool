@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:equatable/equatable.dart';
 import 'package:media_tool/domain/models/local_media_info.dart';
 import 'package:media_tool/domain/models/text_overlay.dart';
+import 'package:media_tool/domain/models/video_filter.dart';
 import 'package:media_tool/domain/models/video_shape.dart';
 import 'package:media_tool/domain/models/video_transition.dart';
 
@@ -48,6 +49,10 @@ final class const TimelineClip({
   /// [VideoEdit.overlapOf]).
   final VideoTransition transition = .none,
   final double transitionSeconds = VideoTransition.defaultSeconds,
+
+  /// Video: its colours, and how strong they are (up to 1).
+  final VideoFilter filter = .none,
+  final double filterAmount = 1,
 }) extends Equatable {
   static const maxZoom = 4.0;
 
@@ -103,6 +108,8 @@ final class const TimelineClip({
     bool? mirrored,
     VideoTransition? transition,
     double? transitionSeconds,
+    VideoFilter? filter,
+    double? filterAmount,
   }) => TimelineClip(
     id: id ?? this.id,
     source: source,
@@ -117,15 +124,19 @@ final class const TimelineClip({
     mirrored: mirrored ?? this.mirrored,
     transition: transition ?? this.transition,
     transitionSeconds: transitionSeconds ?? this.transitionSeconds,
+    filter: filter ?? this.filter,
+    filterAmount: filterAmount ?? this.filterAmount,
   );
 
-  /// Shows the same part of the picture as [other].
-  bool isFramedLike(TimelineClip other) =>
+  /// Shows the same part of the picture as [other], in the same colours.
+  bool looksLike(TimelineClip other) =>
       zoom == other.zoom &&
       panX == other.panX &&
       panY == other.panY &&
       quarterTurns == other.quarterTurns &&
-      mirrored == other.mirrored;
+      mirrored == other.mirrored &&
+      filter == other.filter &&
+      filterAmount == other.filterAmount;
 
   @override
   List<Object?> get props => [
@@ -142,6 +153,8 @@ final class const TimelineClip({
     mirrored,
     transition,
     transitionSeconds,
+    filter,
+    filterAmount,
   ];
 }
 
@@ -364,7 +377,7 @@ final class const VideoEdit({
           when last.source.path == clip.source.path &&
               (last.end - clip.start).abs() < 0.001 &&
               clip.transition == .none &&
-              last.isFramedLike(clip) &&
+              last.looksLike(clip) &&
               volumeOf(.video, last) == volumeOf(.video, clip)) {
         result.last = last.copyWith(end: clip.end);
       } else {

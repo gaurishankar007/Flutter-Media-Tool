@@ -5,6 +5,7 @@ import 'package:media_tool/ui/core/themes/app_spacing.dart';
 import 'package:media_tool/ui/core/themes/theme.dart';
 import 'package:media_tool/ui/features/tools/hooks/use_ui_image.dart';
 import 'package:media_tool/ui/features/tools/views/video_editor/widgets/clip_art_painter.dart';
+import 'package:media_tool/ui/features/tools/views/video_editor/widgets/filtered_picture.dart';
 
 /// One clip on a lane: its filmstrip, or its sound's waveform when
 /// [showsSound]. A [silent] sound is drawn faded and flat.
@@ -47,14 +48,18 @@ class const TimelineClipTile({
             fit: .expand,
             children: [
               if (image != null && total > 0 && !(showsSound && silent))
-                CustomPaint(
-                  painter: ClipArtPainter(
-                    image: image,
-                    from: clip.start / total,
-                    to: clip.end / total,
-                    quarterTurns: clip.quarterTurns,
-                    mirrored: clip.mirrored,
-                    tint: showsSound ? color.withValues(alpha: 0.3 + 0.7 * clip.volume) : null,
+                FilteredPicture(
+                  filter: showsSound ? .none : clip.filter,
+                  amount: clip.filterAmount,
+                  child: CustomPaint(
+                    painter: ClipArtPainter(
+                      image: image,
+                      from: clip.start / total,
+                      to: clip.end / total,
+                      quarterTurns: clip.quarterTurns,
+                      mirrored: clip.mirrored,
+                      tint: showsSound ? color.withValues(alpha: 0.3 + 0.7 * clip.volume) : null,
+                    ),
                   ),
                 ),
               if (title case final title?)

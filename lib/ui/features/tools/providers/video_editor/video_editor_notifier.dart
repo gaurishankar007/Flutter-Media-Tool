@@ -13,6 +13,7 @@ import 'package:media_tool/domain/models/text_overlay.dart';
 import 'package:media_tool/domain/models/timeline_art.dart';
 import 'package:media_tool/domain/models/tool_request.dart';
 import 'package:media_tool/domain/models/video_edit.dart';
+import 'package:media_tool/domain/models/video_filter.dart';
 import 'package:media_tool/domain/models/video_shape.dart';
 import 'package:media_tool/domain/models/video_transition.dart';
 import 'package:media_tool/domain/repositories/library_repository.dart';
@@ -187,6 +188,27 @@ class VideoEditorNotifier extends BaseNotifier<VideoEditorState> {
               other
             else
               other.copyWith(transition: clip.transition, transitionSeconds: clip.transitionSeconds),
+        ]),
+      );
+    }
+  });
+
+  void setFilter(String id, {VideoFilter? filter, double? amount}) => runFlow('editor.setFilter', () {
+    if (state.edit.find(id) case (.video, final clip)) {
+      final changed = clip.copyWith(
+        filter: filter,
+        filterAmount: amount == null ? null : VideoFilter.clampAmount(amount),
+      );
+      _apply(state.edit.replacing(.video, changed), tag: amount == null ? null : 'filter-$id');
+    }
+  });
+
+  /// Gives every video clip the colours of [id].
+  void useFilterEverywhere(String id) => runFlow('editor.useFilterEverywhere', () {
+    if (state.edit.find(id) case (.video, final clip)) {
+      _apply(
+        state.edit.withLane(.video, [
+          for (final other in state.edit.video) other.copyWith(filter: clip.filter, filterAmount: clip.filterAmount),
         ]),
       );
     }

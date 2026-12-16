@@ -5,6 +5,7 @@
 library;
 
 import 'package:media_tool/domain/models/text_overlay.dart';
+import 'package:media_tool/domain/models/video_filter.dart';
 
 /// 2: removed DownloadMessages.engineComing (the engine exists now).
 /// 3: EngineMessages.needsLogin and botCheck point to cookies; SettingsMessages engine and
@@ -52,6 +53,7 @@ import 'package:media_tool/domain/models/text_overlay.dart';
 /// 22: the video editor turns and flips clips: added ToolsMessages.mirrorClip / flipClip, reworded selectHint.
 ///     Added transitions between clips (ToolsMessages.transition, its looks and notes) and texts on the
 ///     video (ToolsMessages.addText, text…), and SystemMessages.usageNote.
+///     Added filters (ToolsMessages.filter, filterName, …).
 const kMessagesVersion = 22;
 
 /// System notifications for running and finished jobs.
@@ -811,6 +813,35 @@ abstract final class ToolsMessages {
       'Both clips show during a transition, so the video gets shorter by its length. Added sound stays where it is.';
   static String transitionShortened(String seconds) =>
       'These clips are short, so this transition takes $seconds s.';
+
+  /// Video editor: a clip's colours.
+  static const filter = 'Filter';
+  static String filterAmount(VideoFilter filter) => filter == .none ? filterName(filter) : '${filterName(filter)} strength';
+  static const filterEverywhere = 'Use on all clips';
+  static String filterName(VideoFilter filter) => switch (filter) {
+    .none => 'No filter',
+    .vivid => 'Vivid',
+    .bright => 'Bright',
+    .warm => 'Warm',
+    .cool => 'Cool',
+    .golden => 'Golden hour',
+    .yellow => 'Yellow',
+    .green => 'Green',
+    .teal => 'Teal',
+    .blue => 'Blue',
+    .purple => 'Purple',
+    .pink => 'Pink',
+    .red => 'Red',
+    .cinema => 'Cinema',
+    .moody => 'Moody',
+    .neon => 'Neon',
+    .faded => 'Faded',
+    .vintage => 'Vintage',
+    .sepia => 'Sepia',
+    .mono => 'Black & white',
+    .noir => 'Noir',
+    .negative => 'Negative',
+  };
 
   /// Video editor: texts on the video.
   static const textLane = 'Text';

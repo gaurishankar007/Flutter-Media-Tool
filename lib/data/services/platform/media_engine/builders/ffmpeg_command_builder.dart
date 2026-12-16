@@ -379,6 +379,20 @@ abstract final class FfmpegCommandBuilder {
     output,
   ];
 
+  /// Recolours with a `VideoFilter.matrix`. What's added to a channel goes in
+  /// through the alpha, which is always full. The same matrix both ways keeps
+  /// the colours a filter doesn't change exactly as they were.
+  static String _filtered(List<List<double>> matrix) {
+    const channels = ['r', 'g', 'b'];
+    const inputs = ['r', 'g', 'b', 'a'];
+    final mix = [
+      for (final (row, channel) in channels.indexed)
+        for (final (column, input) in inputs.indexed) '$channel$input=${matrix[row][column].toStringAsFixed(4)}',
+    ].join(':');
+    return 'format=yuv420p,scale=in_color_matrix=bt709:in_range=tv,format=rgba,colorchannelmixer=$mix,'
+        'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p';
+  }
+
   /// The video editor's timeline → one MP4. Every clip and sound is its own
   /// input, so `-ss` seeks and reordered clips don't pile up in memory.
   ///
@@ -388,7 +402,7 @@ abstract final class FfmpegCommandBuilder {
   /// picks what shows) on black. [evenRate] makes it 30 fps (clips from
   /// different files). A clip with an `overlap` (seconds) comes in over the end
   /// of the one before with its `transition`; that needs a [canvas] and
-  /// [evenRate]. [sounds] are mixed on top, `at`
+  /// [evenRate]. Its `filter` is a `VideoFilter.matrix`. [sounds] are mixed on top, `at`
   /// seconds in, and cut where the video ends. [texts] are numbered PNGs laid on
   /// top in order; the last of each stays until `to`. With no [encoder] the first
   /// clip's picture is copied (one whole H.264 / HEVC clip); [hevcTag] then
@@ -405,6 +419,7 @@ abstract final class FfmpegCommandBuilder {
         double panY,
         int quarterTurns,
         bool mirrored,
+        List<List<double>>? filter,
         VideoTransition transition,
         double overlap,
       })
@@ -421,9 +436,9 @@ abstract final class FfmpegCommandBuilder {
     const format = 'aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo';
     final copies = encoder == null;
     final hasSound = sounds.isNotEmpty || clips.any((clip) => clip.volume != null);
-    String framed(({double width, double height})? picture, double panX, double panY) {
+    String framed(({double width, double height})? picture, double panX, double panY, List<List<double>>? filter) {
       if (canvas == null || picture == null) {
-        return 'scale=trunc(iw/2)*2:trunc(ih/2)*2';
+        return ['scale=trunc(iw/2)*2:trunc(ih/2)*2', if (filter != null) _filtered(filter)].join(',');
       }
       int even(double side) => math.max(1, (side / 2).round()) * 2;
       String part(double value) => value.toStringAsFixed(5);
@@ -432,6 +447,8 @@ abstract final class FfmpegCommandBuilder {
       return [
         'crop=$crop:$offset',
         'scale=${even(canvas.width * math.min(1, picture.width))}:${even(canvas.height * math.min(1, picture.height))}',
+        // Before the black bars, which stay black.
+        if (filter != null) _filtered(filter),
         'pad=${canvas.width}:${canvas.height}:(ow-iw)/2:(oh-ih)/2',
         'setsar=1',
         if (evenRate) 'fps=30',
@@ -447,7 +464,7 @@ abstract final class FfmpegCommandBuilder {
             '[$index:v:0]setpts=PTS-STARTPTS',
             ..._turns(clip.quarterTurns),
             if (clip.mirrored) 'hflip',
-            '${framed(clip.picture, clip.panX, clip.panY)}[v$index]',
+            '${framed(clip.picture, clip.panX, clip.panY, clip.filter)}[v$index]',
           ].join(','),
         // Padded or cut to the picture's length, so later clips stay in sync.
         if (hasSound)

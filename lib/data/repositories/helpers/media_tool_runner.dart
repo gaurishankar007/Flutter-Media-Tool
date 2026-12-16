@@ -276,6 +276,7 @@ final class MediaToolRunner({
                 panY: clip.panY,
                 quarterTurns: clip.quarterTurns,
                 mirrored: clip.mirrored,
+                filter: clip.filter == .none ? null : clip.filter.matrix(clip.filterAmount),
                 transition: clip.transition,
                 overlap: index == 0 ? 0 : math.max(0, clips[index - 1].endsAt - clip.at),
               ),

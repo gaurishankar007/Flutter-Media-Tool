@@ -10,6 +10,7 @@ import 'package:media_tool/ui/core/themes/app_spacing.dart';
 import 'package:media_tool/ui/core/ui/base/sheets/app_bottom_sheet.dart';
 import 'package:media_tool/ui/features/tools/hooks/editor_playback.dart';
 import 'package:media_tool/ui/features/tools/providers/video_editor/video_editor_notifier.dart';
+import 'package:media_tool/ui/features/tools/views/video_editor/widgets/editor_filter_sheet.dart';
 import 'package:media_tool/ui/features/tools/views/video_editor/widgets/editor_frame_sheet.dart';
 import 'package:media_tool/ui/features/tools/views/video_editor/widgets/editor_pick.dart';
 import 'package:media_tool/ui/features/tools/views/video_editor/widgets/editor_text_sheet.dart';
@@ -66,6 +67,14 @@ class const EditorToolbar({super.key, required final EditorPlayback playback, fi
       return clips.skip(1).reduce((a, b) => (a.at - position).abs() <= (b.at - position).abs() ? a : b).id;
     }
 
+    /// The selected clip, else the one under the playhead.
+    String clipHere() {
+      final clips = state.edit.video;
+      return index >= 0
+          ? clips[index].id
+          : clips.lastWhere((clip) => clip.at <= playback.position.value, orElse: () => clips.first).id;
+    }
+
     final canTrim = clip != null || (text != null && !text.wholeVideo);
 
     final tools = [
@@ -90,6 +99,11 @@ class const EditorToolbar({super.key, required final EditorPlayback playback, fi
         icon: Symbols.aspect_ratio_rounded,
         label: ToolsMessages.frame,
         onPressed: state.isEmpty ? null : () => showAppBottomSheet<void>(context, child: const EditorFrameSheet()),
+      ),
+      EditorToolButton(
+        icon: Symbols.photo_filter_rounded,
+        label: ToolsMessages.filter,
+        onPressed: state.edit.video.isEmpty ? null : () => showFilterSheet(context, clipId: clipHere()),
       ),
       EditorToolButton(
         icon: Symbols.transition_fade_rounded,

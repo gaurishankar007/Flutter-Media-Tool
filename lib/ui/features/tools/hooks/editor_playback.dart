@@ -121,9 +121,11 @@ class EditorPlayback(final TickerProvider _vsync) extends ChangeNotifier {
               mirrored: before.mirrored,
               transition: before.transition,
               transitionSeconds: before.transitionSeconds,
+              filter: before.filter,
+              filterAmount: before.filterAmount,
             ) ==
             before) {
-      // Only volumes, framing or other clips changed.
+      // Only volumes, framing, colours or other clips changed.
       _active = current;
       _syncEntering(seeks: true);
       _syncSounds();
