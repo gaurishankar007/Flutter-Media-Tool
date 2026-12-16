@@ -67,12 +67,12 @@ lib/
 │   │   ├── ui/base/         # design-system widgets
 │   │   └── utils/           # ToastUtil, ref extensions, local media helpers
 │   ├── features/
-│   │   ├── home/            # shell: bottom nav / sidebar, 5 tabs
+│   │   ├── home/            # shell: bottom nav / sidebar, 4 tabs
 │   │   ├── download/        # paste -> preview -> queue (Share / Remove on finished jobs), engine status
 │   │   ├── library/         # all items, post page, media viewer (incl. PDFs), Save to Photos / Files, Share, Delete
-│   │   ├── tools/           # Tools tab: hub + one screen per tool (PDF, GIF & video, image)
+│   │   ├── tools/           # Tools tab: card grid, video editor, PDF editor, GIF maker, image editor
 │   │   ├── convert/         # pick -> convert or compress -> result (pushed from the Tools hub)
-│   │   ├── system/          # system monitor (network / battery / RAM / CPU / GPU / storage)
+│   │   ├── system/          # system monitor (network / battery / RAM / CPU / GPU / storage), opened from Settings
 │   │   └── settings/        # defaults, cookies, storage, engine update, about, design gallery
 │   ├── startup/             # runMediaToolApp, StartupErrorApp, one-time rights notice
 │   └── application.dart     # MediaToolApp (MaterialApp.router)

@@ -6,7 +6,7 @@
 
 ## 1. Project Identity
 
-- **App:** Media Tool. A Flutter app that downloads videos, audio and photos from YouTube, Facebook, Instagram, Threads, X/Twitter and TikTok, keeps them in its own Library, converts or compresses media files, and has a Tools tab (PDF, GIF, video and image tools).
+- **App:** Media Tool. A Flutter app that downloads videos, audio and photos from YouTube, Facebook, Instagram, Threads, X/Twitter and TikTok, keeps them in its own Library, converts or compresses media files, and has a Tools tab (video editor, PDF editor, GIF maker, image editor).
 - **Architecture:** Feature-first MVVM with Riverpod, get_it/injectable, auto_route and drift. See `docs/architecture/architecture.md`.
 - **Platforms:** Android, iOS, macOS, Windows, Linux. No web, no flavors.
 - **Entry point:** `lib/main.dart`. Package name: `media_tool`.
@@ -110,7 +110,7 @@ lib/domain/
     └── use_cases/          # ResolveLinkUseCase, DownloadMediaUseCase, ConvertMediaUseCase, RunToolUseCase
 ```
 
-Full tree: `docs/architecture/architecture.md`. Features: `home` (shell, 5 tabs: Download, Library, Tools, System, Settings), `download`, `library`, `tools` (hub + one screen per tool), `convert` (pushed from the Tools hub), `system`, `settings`.
+Full tree: `docs/architecture/architecture.md`. Features: `home` (shell, 4 tabs: Download, Library, Tools, Settings), `download`, `library`, `tools` (card grid, video editor, PDF editor, GIF maker, image editor), `convert` (pushed from the Tools hub), `system` (opened from Settings), `settings`.
 
 Widget tiers: one screen → `views/<screen>/widgets/`; several screens in one feature → `<feature>/widgets/`; several features → `lib/ui/core/ui/base/<category>/`.
 
@@ -123,7 +123,7 @@ dart run build_runner build                                       # routes, DI, 
 dart run pigeon --input lib/config/pigeon/media_engine_api.dart     # engine bridge (Android, iOS)
 dart run pigeon --input lib/config/pigeon/file_export_api.dart      # Save to Files bridge
 dart run pigeon --input lib/config/pigeon/background_work_api.dart  # Android foreground service
-dart run pigeon --input lib/config/pigeon/system_monitor_api.dart   # System tab (Android, iOS, macOS)
+dart run pigeon --input lib/config/pigeon/system_monitor_api.dart   # System page (Android, iOS, macOS)
 ```
 
 Engine files aren't committed: after cloning run `macos/scripts/fetch_engine_binaries.sh`, `ios/scripts/fetch_engine.sh`, `windows/scripts/fetch_engine.ps1` or `linux/scripts/fetch_engine_binaries.sh` for the platforms you build. See `docs/architecture/development.md`.
@@ -160,10 +160,10 @@ Engine files aren't committed: after cloning run `macos/scripts/fetch_engine_bin
 ### Goal
 
 1. Download **videos** (MP4), **audio** (MP3) and **photos** (JPG) by pasting a link from YouTube, Facebook, Instagram, Threads, X/Twitter and TikTok. Photos: Facebook photo posts/albums, Instagram photos/carousels, TikTok photo posts (slideshows), Threads/X images, YouTube channel posts. YouTube playlists and channels: videos grouped by length, Shorts and live streams apart; each chosen video is its own job.
-2. **Preview** before downloading (thumbnail, title, in-app playback when possible, all photos of a post) and pick the **quality** (Best/4K/1440p/1080p/720p/480p; MP3 320/192/128).
+2. **Preview** before downloading, opened by itself when a link is pasted (thumbnail, title, in-app playback when possible, all photos of a post) and pick the **quality** (Best/4K/1440p/1080p/720p/480p; MP3 320/192/128).
 3. Save into the **app's own folder**; a **Library** shows everything, with Save to Photos, Save to Files, Save to folder (many items, posts in subfolders), Share, Delete, and a "remove from app?" prompt after a confirmed save. Finished jobs on the Download page have **Share** and **Remove**.
 4. **Convert and compress** local files (from the Library, Photos or Files): video ↔ MP4/MKV/WebM/MOV, video → MP3/M4A, image ↔ JPG/PNG/WebP/HEIC, smaller videos and images.
-6. **Tools** tab: Images → PDF, PDF → images, merge / split / organize / compress / unlock PDFs, video → GIF, images → GIF, GIF → MP4, trim, mute, resize, rotate & crop. Results go into the Library (several outputs are grouped into one post).
+6. **Tools** tab: video editor (trim, split, reorder, merge, two added sound lanes, volume, social-media shapes, zoom), PDF editor (merge, split, reorder, rotate, delete, compress, unlock, images ↔ PDF), GIF maker (video → GIF, images → GIF, GIF → MP4), image editor (turn, flip, crop, resize). Results go into the Library (several outputs are grouped into one post).
 5. **iPhone-compatible** output by default (HEVC or H.264 + AAC in MP4, `hvc1` tag), so files play in the iPhone Photos app.
 
 ### Running on your own devices
@@ -188,14 +188,14 @@ Engine files aren't committed: after cloning run `macos/scripts/fetch_engine_bin
 | Download page, preview, job cards, Share/Remove | `docs/features/download.md` |
 | Library, Save to Photos/Files, remove prompt | `docs/features/library.md` |
 | Converter and compressor | `docs/features/convert.md` |
-| Tools tab (PDF, GIF, video, image tools), PdfService | `docs/features/tools.md` |
-| System tab: RAM / CPU / GPU / network monitor, hardware facts, speed tests per platform | `docs/features/system.md` |
+| Tools tab (video editor, PDF editor, GIF maker, image editor), PdfService | `docs/features/tools.md` |
+| System page (in Settings): RAM / CPU / GPU / network monitor, hardware facts, speed tests per platform | `docs/features/system.md` |
 | Settings, cookies, engine updates, About | `docs/features/settings.md` |
 | Look and feel | `docs/design/design_system.md` |
 
 ### Build order (v1)
 
-All six steps are implemented (untested on devices), plus a System tab (system monitor), the Tools tab with a Library post page and PDF support, and Windows and Linux builds (built in CI, untested on devices).
+All six steps are implemented (untested on devices), plus a System page (system monitor), the Tools tab with a Library post page and PDF support, and Windows and Linux builds (built in CI, untested on devices).
 
 1. Project skeleton (architecture, theme, base widgets) + `MediaEngine` + **Android engine**. Paste → preview → MP4/MP3 with quality → progress → app folder. **Library** with Save to Photos / Save to Files / Share / Delete and the remove prompt; Share / Remove on finished downloads. YouTube, Facebook, Instagram, X, TikTok videos.
 2. Photo extractors (Facebook, Instagram, TikTok) + Threads extractor. A pasted link picks the video or photo route automatically.

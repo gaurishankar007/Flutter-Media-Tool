@@ -2,7 +2,7 @@
 
 > Status: built (v1 steps 1–2), not yet tested on every device. Feature folder: `lib/ui/features/download/`.
 
-Paste a link → Preview → choose Video / Audio / Photos and quality → download into the app's folder → the finished card offers Share and Remove. A YouTube playlist or channel link opens a list instead: pick videos by group and download each as its own job (see [Playlists and Channels](#playlists-and-channels)).
+Paste a link → its preview opens by itself → choose Video / Audio / Photos and quality → download into the app's folder → the finished card offers Share and Remove. A YouTube playlist or channel link opens a list instead: pick videos by group and download each as its own job (see [Playlists and Channels](#playlists-and-channels)).
 
 ## Screens and Widgets
 
@@ -29,19 +29,19 @@ download/
           recent_previews_section.dart, recent_preview_row.dart
 ```
 
-The screen is a `ScreenScrollView`: header, `SupportedSitesRow`, `LinkField`, `LinkStatusPanel` (what the link is + **Preview**, hidden while that link's preview is open), `MediaPreviewSection` (the preview card, when open), `RecentPreviewsSection` (when no preview is open), then the job sections, or an empty state when there are no jobs.
+The screen is a `ScreenScrollView`: header, `SupportedSitesRow`, `LinkField`, `LinkStatusPanel` (what the link is, hidden while its preview is open), `MediaPreviewSection` (the preview card, when open), `RecentPreviewsSection` (when no preview is open), then the job sections, or an empty state when there are no jobs.
 
 ## Providers
 
 | Provider | Owns | Key methods |
 | --- | --- | --- |
-| `linkInputProvider` (`LinkInputNotifier`) | The field's text, the normalised URL, the detected `Site`, `LinkStatus` (empty / notALink / unsupported / recognised) | `pasteFromClipboard()`, `onChanged()`, `clear()` |
+| `linkInputProvider` (`LinkInputNotifier`) | The field's text, the normalised URL, the detected `Site`, `LinkStatus` (empty / notALink / unsupported / recognised); starts the preview | `pasteFromClipboard()`, `onChanged()`, `openPreview()`, `clear()` |
 | `mediaPreviewProvider` (`MediaPreviewNotifier`, keep-alive) | Preview status (`idle` when closed, `waitingForEngine`, …), the previewed `url`, `MediaInfo`, chosen kind, video option, audio quality, iPhone toggle, selected images, slideshow switch; for a playlist / channel the groups, chosen videos and quality cap | `start(url, site)`, `close()`, `retry()`, `selectKind()`, `selectOption()`, `selectAudioQuality()`, `setIphoneCompatible()`, `toggleImage()`, `toggleSelectAll()`, `setSlideshowVideo()`, `toggleEntry()`, `toggleCategory()`, `toggleAllEntries()`, `selectListQuality()`, `buildRequests()` |
 | `downloadQueueProvider` (`DownloadQueueNotifier`, keep-alive) | All jobs (loaded from the database) + live progress per job; a "Downloaded and added to your Library" message when a job finishes | `enqueue(requests)`, `cancel(id)`, `retry(id)`, `dismiss(id)`, `clearFinished()`, `share(id)`, `remove(id)` |
 | `recentPreviewsProvider` (`RecentPreviewsNotifier`, keep-alive) | Links whose preview loaded, newest first (from `RecentPreviewRepository.watch()`), and Show all | `toggleShowAll()`, `remove(url)`, `clear()` |
 | `engineStatusProvider` (`EngineStatusNotifier`, keep-alive) | Engine init status, `EngineInfo`, update check / update status | `retry()`, `checkForUpdate()`, `update()` (see [Settings](settings.md#engine)) |
 
-- The Download screen watches `engineStatusProvider` so the engine starts after the first frame and is ready by Preview (see [App Startup](../architecture/app_startup.md#engine-init-runs-after-the-first-frame)).
+- The Download screen watches `engineStatusProvider` so the engine starts after the first frame and is ready when a link is pasted (see [App Startup](../architecture/app_startup.md#engine-init-runs-after-the-first-frame)).
 - `MediaPreviewNotifier` resolves the link through `ResolveLinkUseCase` (engine probe or a photo extractor, see [Photo Extractors](../extractors/photo_extractors.md)). While the engine is initialising it shows "waiting for engine"; if the engine failed, photo posts and Threads still resolve without it (`worksWithoutEngine`), anything else shows the engine error with **Retry**.
 - The preview is keep-alive, so it stays open across tabs until **Download** or the close button. `start` and `close` bump a generation counter, so a slow resolve of an older link can't overwrite a newer preview.
 
@@ -56,8 +56,7 @@ sequenceDiagram
     participant U as DownloadMediaUseCase
     V->>L: Paste / type
     L-->>V: normalised link + Site (recognised)
-    V->>V: Preview: the card opens below the link
-    V->>P: start(url, site)
+    L->>P: start(url, site), the card opens below the link
     P-->>V: MediaInfo (title, thumb, video options or post media)
     V->>P: choose kind / quality / images
     V->>Q: enqueue(P.buildRequests())
@@ -71,7 +70,13 @@ sequenceDiagram
 
 ## Preview
 
-`MediaPreviewSection` shows a **Preview** section header with a close button (`close()`) and an `AppCard` holding `MediaPreviewBody` (loading, the error with **Retry**, or the choices below and the **Download** button). It opens and closes with `AnimatedSize`, and sits above the job sections.
+`MediaPreviewSection` shows a **Preview** section header with a close button (clears the link field too) and an `AppCard` holding `MediaPreviewBody` (loading, the error with **Retry**, or the choices below and the **Download** button). It opens and closes with `AnimatedSize`, and sits above the job sections.
+
+**It starts by itself** (`LinkInputNotifier`), there is no Preview button:
+
+- **Pasted** (the Paste button, or several characters at once): right away. The field then shows the bare link without tracking parameters.
+- **Typed:** 1 s after typing stops, or on Enter. Typed text is never rewritten.
+- **Cleared:** emptying the field closes the link's preview. One opened from Recent stays.
 
 - `PreviewHeader`: thumbnail, title, uploader, site badge, duration.
 - **Video preview:** `PreviewMedia` shows ▶ when the probe found a direct stream (`MediaInfo.previewStream`) and plays it inline with `video_player` (with the stream's HTTP headers). Without one, only the thumbnail shows (always on Linux, which has no video player).

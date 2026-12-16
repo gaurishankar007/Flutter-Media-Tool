@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | `SettingsScreen` | Settings tab (`settings`) | All sections below |
 | `CookiesScreen` | `CookiesRoute` (`/settings/cookies`), full screen above the tabs | Per-site cookies, desktop browser cookies, how-to |
+| `SystemScreen` | `SystemRoute` (`/settings/system`), full screen above the tabs | Live device stats and speed tests, see [System](system.md) |
 | `AboutScreen` | `AboutRoute` (`/settings/about`), full screen above the tabs | Versions, rights notice, licences, error log |
 | `DesignGalleryScreen` | `DesignGalleryRoute` (`/design-gallery`) | Debug builds only (Developer section): every base widget, see [Design System](../design/design_system.md) |
 
@@ -27,10 +28,11 @@ Sub-pages use `ScreenBackButton` + `ScreenHeader` inside a `ScreenScrollView`.
 | **Cookies** | Tile with how many sites have cookies → `CookiesRoute` | None |
 | **Engine** | yt-dlp version + **Update**, update banner, check for updates on launch | On (at most daily) |
 | **Appearance** | Theme: System / Dark / Light | System |
+| **This device** | System → `SystemRoute` | — |
 | **About** | Rights notice (dialog), About → `AboutRoute` | — |
+| **Developer** (debug only) | Design gallery | — |
 
 **iPhone-compatible default per platform:** `SettingsRepository.iphoneByDefault` is true on iOS and macOS, whose Photos app and QuickTime play only H.264 / HEVC. Elsewhere H.264 matters only for files sent to an iPhone, and leaving it off avoids slow re-encodes at 1440p and 4K. Settings stored before this default get the switch reset to the platform default once on load; a stored `iphonePerPlatform: true` marker stops it from happening again. `SettingsState.iphoneByDefault` tells the preview which control to show (see [Download](download.md#preview)).
-| **Developer** (debug only) | Design gallery | — |
 
 Settings are one `AppSettings` model stored as JSON under the `settings` key in `KeyValueLocal` (see [Local Database](../core/local_database.md)). Besides the rows above it holds `rightsNoticeAccepted`, `cookieBrowser` and `lastEngineCheckAt`. `SettingsRepository.watch()` is a stream, so changes apply everywhere immediately.
 

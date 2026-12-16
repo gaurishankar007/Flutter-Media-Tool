@@ -134,11 +134,11 @@ Material Symbols **Rounded**, weight 400, filled for the selected state, outline
 
 | Width | Layout |
 | --- | --- |
-| < 600 (phones) | Floating bottom nav bar (blurred, 5 tabs), single column |
+| < 600 (phones) | Floating bottom nav bar (blurred, 4 tabs), single column |
 | 600–839 (small tablets) | Bottom nav, wider grids |
 | ≥ 840 (tablets, macOS) | Left sidebar (`AppSidebar`) with labels; screen content capped at a readable width (`AppSpacing.maxContentWidth`, 760) |
 
-Five tabs, in this order: **Download**, **Library**, **Tools**, **System**, **Settings**. An engine update puts a badge dot on the Settings tab. Full-screen pages above the tabs: the Library media viewer and post page, Convert & Compress, each tool's screen, Settings → Cookies and Settings → About (and the debug-only design gallery).
+Four tabs, in this order: **Download**, **Library**, **Tools**, **Settings**. An engine update puts a badge dot on the Settings tab. Full-screen pages above the tabs: the Library media viewer and post page, Convert & Compress, the editors and tools, Settings → System, Cookies and About (and the debug-only design gallery).
 
 The macOS window has a minimum size of 600 × 600 points, matching the narrowest supported layout. Drag and drop of links/files onto the Download and Convert screens and two-pane layouts are not built yet.
 
@@ -151,11 +151,11 @@ All under `lib/ui/core/ui/base/<category>/`, plain props only (no providers), on
 | Category | Widgets |
 | --- | --- |
 | `buttons/` | `GradientButton` (primary), `TonalButton` (secondary), `GhostButton` (tertiary), `AppIconButton` (circle, 40px; the whole 48px box around it is tappable) |
-| `cards/` | `AppCard`, `SourceTile` (icon tile + title + subtitle, a big tappable row: pick sources, the Tools hub's Convert card), `MediaCard` (thumbnail + title + metadata + badge; long-press / right-click for actions), `JobCard` (thumbnail + stage + progress + actions; pulses with a light haptic when done) |
+| `cards/` | `AppCard`, `SourceTile` (icon tile + title + subtitle, a big tappable row: pick sources), `MediaCard` (thumbnail + title + metadata + badge; long-press / right-click for actions), `JobCard` (thumbnail + stage + progress + actions; pulses with a light haptic when done) |
 | `media/` | `MediaThumbnail` (local or remote, rounded, duration pill, saved check, kind icon fallback incl. a PDF icon, optional Hero tag), `SiteBadge`, `PhotoGrid` (selectable, numbered checks), `PlayerControls` (scrubber and play / pause for a `VideoPlayerController`; `precise` shows tenths of a second) |
 | `progress/` | `GradientProgressBar`, `StageLabel` (Queued / Downloading / Processing / Saving / Done / Failed) |
 | `chips/` | `SelectChip` (quality, format, filter), `ChipRow` (horizontal scroll) |
-| `form/` | `AppTextField` (plain labelled field: Unlock PDF's password, Split's ranges), `LinkField` (big rounded field with Paste button and site icon that appears when the URL is recognised), `AppSlider`, `AppSwitchTile`, `SegmentedPicker` (Video / Audio / Photos; labels fill the track and centre against the sliding pill, and the whole segment is tappable) |
+| `form/` | `AppTextField` (plain labelled field: the PDF editor's password and ranges), `LinkField` (big rounded field with Paste button and site icon that appears when the URL is recognised), `AppSlider`, `AppSwitchTile`, `SegmentedPicker` (Video / Audio / Photos; labels fill the track and centre against the sliding pill, and the whole segment is tappable) |
 | `sheets/` | `AppBottomSheet` (drag handle, `xl` radius, scrim, keyboard-aware; optional `bottomAction` pinned under the scrolling body), `ActionSheet` (list of icon + label actions) |
 | `dialog/` | `ConfirmDialog` (title, body, destructive variant), `SavedRemovePrompt` (the "Saved. Remove from app?" dialog with "Don't ask again") |
 | `states/` | `EmptyState` (icon + title + body + action), `ErrorState` (message + Retry), `ShimmerBox` (loading placeholder matching the final layout) |
@@ -194,11 +194,11 @@ Messages use `ToastUtil` on top of `flutter_sliding_toast`, never a raw `SnackBa
 │ │ 720p MP4 · 84 MB  [Share][🗑] │ │  Share / Remove
 │ └──────────────────────────────┘ │
 ├──────────────────────────────────┤
-│  ⬇   ▦   ⇄   ◔   ⚙               │  blurred nav (5 tabs)
+│  ⬇   ▦   ⇄   ⚙                   │  blurred nav (4 tabs)
 └──────────────────────────────────┘
 ```
 
-### Preview sheet (after Paste)
+### Preview card (opens by itself after Paste)
 
 ```
 ┌──────────────────────────────────┐
@@ -226,7 +226,7 @@ Grid of `MediaCard`s (2 columns on phones, adaptive on wider screens), filter ch
 
 ### Tools
 
-A hub: the **Convert & compress** card on top, then sections **PDF**, **GIF & video** and **Image**, each a list of tool cards. A tool's screen follows one pattern: **1. Pick** (From Library · From Photos · From Files tiles; a reorderable list once picked) → **2. Options** (`ChoiceSection` chip rows, sliders, switches; a note when something needs fixing; the start button pinned at the bottom) → **3. Run** (`JobCard`) → **4. Result** inline (thumbnails, size before → after, Open / Share / Done). See [Tools](../features/tools.md).
+One grid of five cards (icon, name, a few words): **Convert & compress**, **Video editor**, **GIF maker**, **PDF editor**, **Image editor**. The two editors are full-screen workspaces with one top bar (Exit, Undo, Redo, Save), a toolbar and a save sheet. The smaller tools follow one pattern: **1. Pick** (From Library · From Photos · From Files tiles; a reorderable list once picked) → **2. Options** (`ChoiceSection` chip rows, sliders, switches; a note when something needs fixing; the start button pinned at the bottom) → **3. Run** (`JobCard`) → **4. Result** inline (thumbnails, size before → after, Open / Share / Done). See [Tools](../features/tools.md).
 
 ### Convert
 
@@ -234,7 +234,7 @@ Pushed from the Tools hub. A three-step flow in one screen: **1. Pick** (three b
 
 ### System
 
-Cards for the metrics this device can report, in this order: network, battery, RAM, CPU, GPU, storage. Network, RAM, CPU and GPU show their current value and a 60-second sparkline; battery and storage show a bar with detail rows. See [System](../features/system.md).
+Pushed from Settings → This device. Cards for the metrics this device can report, in this order: network, battery, RAM, CPU, GPU, storage. Network, RAM, CPU and GPU show their current value and a 60-second sparkline; battery and storage show a bar with detail rows. See [System](../features/system.md).
 
 ## Accessibility
 

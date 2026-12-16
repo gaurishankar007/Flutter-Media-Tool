@@ -152,38 +152,44 @@ ffmpeg ... -i in.gif -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" <video args> -pix_f
 
 Video args are a fixed-quality version of the [encoder table](#iphone-compatible-re-encode): videotoolbox `-q:v 65`, mediacodec `-b:v 8M`, `libx264 -preset veryfast -crf 23`. HEVC adds `-tag:v hvc1`.
 
-### Trim and Mute
+### Video Editor
 
-**Trim** (`trim`):
-
-```
-ffmpeg ... -ss <start> -i in.mp4 -t <length> -map 0:v:0 -map 0:a:0? \
-       -c copy -avoid_negative_ts make_zero                       # fast: cuts land on keyframes
-     | <video args> -pix_fmt yuv420p -c:a aac -b:a 192k           # Exact cut: re-encode to MP4
-       -movflags +faststart out.<ext>
-```
-
-A stream copy keeps the source container, except AVI / 3GP (→ MKV) and M4V (→ MP4). Separate kept clips run this once per clip.
-
-**Join parts** (`joinParts`): Trim's Remove clips, or several kept clips saved as one video. Always re-encoded, so every cut is frame-exact:
+**One clip, streams copied** (`trim`), also once per clip for separate videos:
 
 ```
-ffmpeg ... -i in.mp4 -filter_complex \
-  "[0:v:0]trim=start=2.000:end=10.000,setpts=PTS-STARTPTS[v0];[0:a:0]atrim=start=2.000:end=10.000,asetpts=PTS-STARTPTS[a0];\
-   [0:v:0]trim=start=13.000:end=23.000,setpts=PTS-STARTPTS[v1];[0:a:0]atrim=start=13.000:end=23.000,asetpts=PTS-STARTPTS[a1];\
-   [v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]" \
+ffmpeg ... -ss <start> -i in.mp4 -t <length> -map 0:v:0 -map 0:a:0? (or -map 0:v:0 -an without sound) \
+       -c copy -avoid_negative_ts make_zero -movflags +faststart out.<ext>
+```
+
+Cuts land on keyframes. A stream copy keeps the source container, except AVI / 3GP (→ MKV) and M4V (→ MP4).
+
+**Everything else** (`editVideo`): every clip and every added sound is its own input, so `-ss` seeks fast and reordered clips don't pile up in memory.
+
+```
+ffmpeg ... -ss 2.000 -t 8.000 -i a.mp4 -ss 0.000 -t 5.000 -i b.mp4 -ss 0.000 -t 13.000 -i music.m4a -filter_complex \
+  "[0:v:0]setpts=PTS-STARTPTS,<picture>[v0];\
+   [0:a:0]asetpts=PTS-STARTPTS,<format>,volume=1.000,apad,atrim=duration=8.000[a0];\
+   [1:v:0]setpts=PTS-STARTPTS,<picture>[v1];\
+   anullsrc=r=48000:cl=stereo,atrim=duration=5.000[a1];\
+   [v0][a0][v1][a1]concat=n=2:v=1:a=1[v][base];\
+   [2:a:0]asetpts=PTS-STARTPTS,<format>,volume=0.500,adelay=0:all=1[m0];\
+   [base][m0]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,alimiter=limit=0.95:level=0[a]" \
   -map "[v]" -map "[a]" <video args> -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart out.mp4
 ```
 
-Without audio the `atrim` chains and `[a]` are left out (`concat=...:a=0`). Video args are the same fixed-quality ones as GIF → MP4 above, tried encoder by encoder.
+- `<picture>`: `scale=trunc(iw/2)*2:trunc(ih/2)*2` when the frame stays the source's. Otherwise `crop=…,scale=…,pad=<frame>:(ow-iw)/2:(oh-ih)/2,setsar=1[,fps=30],format=yuv420p`: crop to what shows (zoom, position, Fill), scale, then black bars (Fit). `fps=30` only when clips come from different files.
+- `<format>`: `aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo`. Each clip's sound is padded or cut to its picture's length so later clips stay in sync; a silent clip gets `anullsrc`. With no sound at all the audio chains are left out (`a=0`).
+- **Only the sound of one whole H.264 / HEVC video changes:** the picture is mapped with `-map 0:v:0 -c:v copy` (`-tag:v hvc1` for HEVC) and only the audio chain runs. A re-encode follows if that fails.
+- Video args are the same fixed-quality ones as GIF → MP4 above, tried encoder by encoder.
 
-**Mute** (`mute`):
+**Timeline pictures** (`filmstrip`, `waveform`):
 
 ```
-ffmpeg ... -i in.mp4 -map 0:v:0 -c copy -an out.<ext>
+ffmpeg ... -skip_frame nokey -i in.mp4 -an -vf "fps=20/<seconds>:round=up,scale=-2:96,tpad=stop_mode=clone:stop=20,tile=20x1" -frames:v 1 -q:v 5 -update 1 strip.jpg
+ffmpeg ... -i in.m4a -filter_complex "[0:a:0]aformat=channel_layouts=mono,showwavespic=s=2400x96:colors=white" -frames:v 1 -update 1 wave.png
 ```
 
-### Resize, Rotate and Crop
+### Image Editor
 
 `editImage` runs on an upright input: JPG and HEIC are first re-encoded by the platform decoder (`ImageService.toJpg`, quality 100) so that EXIF rotation is applied. It's one ffmpeg command:
 

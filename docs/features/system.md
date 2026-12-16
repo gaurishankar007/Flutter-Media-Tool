@@ -2,7 +2,7 @@
 
 > Status: built, not yet tested on every device. Feature folder: `lib/ui/features/system/`.
 
-The **System** tab (4th of the 5 tabs: Download, Library, Convert, System, Settings; route `system`, child of the home shell) shows live device stats: network, battery, RAM, CPU, GPU and storage, one card each. Network, RAM, CPU and GPU show the last minute as a sparkline; battery and storage show a bar and detail rows. Cards also list fixed **hardware facts** (chip, cores, GPU cores, RAM type, drive, battery capacity), and RAM and Storage have a user-started **speed test**. Only what the running platform can report is shown. Nothing leaves the device.
+The **System** page (Settings → This device → System; `SystemRoute`, `/settings/system`, pushed above the tabs) shows live device stats: network, battery, RAM, CPU, GPU and storage, one card each. Network, RAM, CPU and GPU show the last minute as a sparkline; battery and storage show a bar and detail rows. Cards also list fixed **hardware facts** (chip, cores, GPU cores, RAM type, drive, battery capacity), and RAM and Storage have a user-started **speed test**. Only what the running platform can report is shown. Nothing leaves the device.
 
 ## What Each Platform Reports
 
@@ -100,7 +100,7 @@ The iOS and macOS `SystemMonitor.swift` files are identical copies (GPU and powe
 | --- | --- | --- |
 | `systemMonitorProvider` (`SystemMonitorNotifier`, `.autoDispose`) | `metrics`, `liveMetrics`, `metricsKnown`, `hardware`, `latest` sample, `history` (≤ 60 samples, oldest first), `storage`, `battery`, `speedResults`, `runningTest` | Polls `sample()` (RAM, CPU, GPU, network) every **1 s**; storage and battery every **5 s** (`slowEvery`); the app folder size on open and every **30 s** (`appFilesEvery`). Stops after 3 failed `sample()` readings in a row; a failed storage/battery reading keeps the last values. Polling covers `liveMetrics` only. Failures stay in the error log only; the monitor never toasts. `runSpeedTest(test)` (flow `systemMonitor.speedTest`) is ignored while a test runs; its failure sets a `StateMessage` that the screen toasts with `ToastUtil`. |
 
-**Polling only while visible.** Tabs stay mounted in `AutoTabsRouter`, so `SystemScreen` watches the provider only when the System tab is the active tab, no route covers it, and the app is visible (`resumed` or `inactive`, `isAppVisible`). Otherwise it doesn't watch, the autoDispose notifier is disposed and its timer stops. The metric list is cached in the repository, so coming back doesn't flash the layout.
+**Polling only while visible.** `SystemScreen` watches the provider only while its route is the current one and the app is visible (`resumed` or `inactive`, `isAppVisible`). Otherwise it doesn't watch, the autoDispose notifier is disposed and its timer stops. The metric list is cached in the repository, so coming back doesn't flash the layout.
 
 ## Screen
 

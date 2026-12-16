@@ -1,6 +1,6 @@
 # Media Tool
 
-**Paste a link, pick a quality, and keep the video, audio or photos.** Media Tool is a Flutter app for **Android, iOS, macOS, Windows and Linux**. It downloads from YouTube, Facebook, Instagram, Threads, X/Twitter and TikTok, keeps everything in its own Library, converts or compresses media files, and has PDF, GIF, video and image tools. It also shows live device stats.
+**Paste a link, pick a quality, and keep the video, audio or photos.** Media Tool is a Flutter app for **Android, iOS, macOS, Windows and Linux**. It downloads from YouTube, Facebook, Instagram, Threads, X/Twitter and TikTok, keeps everything in its own Library, converts or compresses media files, and has a video editor, a PDF editor, a GIF maker and an image editor. It also shows live device stats.
 
 Everything runs **on your device**. There is no server, account, analytics or crash reporting. Your cookies, history and errors never leave the device.
 
@@ -31,7 +31,7 @@ Get the latest version from the **[Releases page](https://github.com/gaurishanka
   <tr>
     <td align="center"><img src="docs/screenshots/library.png" alt="Library grid with filters" width="260"><br><sub><b>Library</b></sub></td>
     <td align="center"><img src="docs/screenshots/tools.png" alt="Tools tab with convert, PDF and GIF tools" width="260"><br><sub><b>Tools: convert, PDF, GIF, video</b></sub></td>
-    <td align="center"><img src="docs/screenshots/system.png" alt="System tab with RAM, CPU, GPU and network stats" width="260"><br><sub><b>System stats</b></sub></td>
+    <td align="center"><img src="docs/screenshots/system.png" alt="System page with RAM, CPU, GPU and network stats" width="260"><br><sub><b>System stats</b></sub></td>
   </tr>
   <tr>
     <td align="center"><img src="docs/screenshots/settings.png" alt="Settings with default qualities and toggles" width="260"><br><sub><b>Settings</b></sub></td>
@@ -40,7 +40,7 @@ Get the latest version from the **[Releases page](https://github.com/gaurishanka
   </tr>
 </table>
 
-<sub>Screenshots from the macOS app. Android and iOS use the same design with a bottom bar.</sub>
+<sub>Screenshots from the macOS app (2.1; Tools and System look different since then). Android and iOS use the same design with a bottom bar.</sub>
 
 ---
 
@@ -49,7 +49,7 @@ Get the latest version from the **[Releases page](https://github.com/gaurishanka
 - [Screenshots](#screenshots)
 - [What you can do](#what-you-can-do)
 - [Supported sites](#supported-sites)
-- [The five tabs](#the-five-tabs)
+- [The four tabs](#the-four-tabs)
 - [How to use it](#how-to-use-it)
 - [Getting started](#getting-started)
 - [How it works](#how-it-works)
@@ -76,12 +76,13 @@ Get the latest version from the **[Releases page](https://github.com/gaurishanka
 | Manage your downloads | Use the **Library**: search, filter, sort, view or play, then Save to Photos, Save to Files, save many (or the whole Library) to a folder, Share or Delete |
 | Convert a file | Video ↔ MP4 / MKV / WebM / MOV, video → MP3 / M4A, image ↔ JPG / PNG / WebP / HEIC |
 | Shrink a file | Video: quality presets, a max resolution or "aim for about N MB". Image: resize, set quality, strip metadata |
-| Work with PDFs | Images → PDF (page size, orientation, margin), PDF → images, merge, split, reorder / rotate / delete pages, compress, remove a password |
-| Make GIFs and edit clips | Video → GIF, images → GIF, GIF → MP4, trim a video, remove its sound |
+| Edit videos | Trim, split, reorder and merge clips on a timeline, change or remove their sound, add music or a voice-over on two more tracks, reframe for Reels, TikTok, YouTube or Instagram, zoom in, and save one video or separate clips |
+| Edit PDFs | Mix pages from PDFs and images, reorder, rotate and delete them, remove a password, compress, and save as one PDF, several PDFs or images |
+| Make GIFs | Video → GIF, images → GIF, GIF → MP4 |
 | Edit an image | Resize or enlarge (25–400 %), rotate, flip, crop to 1:1 / 4:5 / 3:2 / 16:9 / 9:16 |
 | Download private or login-only posts | Import a `cookies.txt` for that site. It's used only for that site. |
 | Keep it working when sites change | One-tap yt-dlp engine update, plus a daily check for new versions |
-| Watch your device | The **System** tab shows live network speed, battery, RAM, CPU, GPU and storage, including how much space Media Tool's files take (whatever the platform supports) |
+| Watch your device | **Settings → System** shows live network speed, battery, RAM, CPU, GPU and storage, including how much space Media Tool's files take (whatever the platform supports) |
 
 ## Supported sites
 
@@ -98,12 +99,12 @@ Paste any link and the app works out whether it's a video post or a photo post. 
 
 Private posts, or posts that need you to be logged in, need that site's cookies (see [Settings](#settings)).
 
-## The five tabs
+## The four tabs
 
 The bottom bar shows on phones and a sidebar shows on tablets and desktops.
 
 ### ⬇️ Download
-- Paste a link, or use the paste button. The app recognises the site and shows a preview.
+- Paste a link, or use the paste button. The app recognises the site and opens the preview by itself.
 - Choose **Video**, **Audio** or **Photos**, then a quality. The defaults come from Settings.
 - A YouTube **playlist or channel** link lists its videos in groups: by length (under 1 minute up to over 4 hours), then **Shorts** and **Live streams**. Tick groups or single videos, see the total length and an estimated size, choose a maximum quality (or Audio), and each video is added to the queue. Big channels can take a few minutes to list.
 - **Recent** lists the links you previewed (the newest 100, on the device only). Tap one to open its preview again, for example to download it again after something went wrong.
@@ -129,14 +130,15 @@ The bottom bar shows on phones and a sidebar shows on tablets and desktops.
 - After a save works, the app asks *"Remove it from the app to free up space?"* You can tick "don't ask again". Saved items show a ✓.
 
 ### 🧰 Tools
-A hub of one-job tools. Each one works the same way: pick files from the **Library**, **Photos** or **Files** (drag to reorder when there are several), set the options, tap the button at the bottom, then **Open**, **Share** or **Done**. Results are added to the Library. Jobs keep running if you leave the screen.
+Five cards. Pick files from the **Library**, **Photos** or **Files**, make your changes and save; then **Open**, **Share** or **Done**. Results are added to the Library and the originals stay untouched. Jobs keep running if you leave the screen.
 
-| Section | Tools |
+| Card | What it does |
 |---|---|
-| Convert & compress | The converter below, as its own screen |
-| PDF | Images to PDF, PDF to images, Merge, Split, Organize pages, Compress (pages become images), Unlock |
-| GIF & video | Video to GIF, Images to GIF, GIF to video, Trim (fast or frame-exact), Mute |
-| Image | Resize (smoothed and sharpened when enlarging), Rotate & crop |
+| Convert & compress | The converter below |
+| Video editor | A timeline to trim, split, reorder and merge clips. Volume or mute per clip, two tracks for added sound, shapes (16:9, 9:16, 4:5, 1:1, 21:9) that fill or fit, zoom, undo and redo. Saves one video or separate clips |
+| PDF editor | Pages from any PDFs and images in one grid: select, drag, rotate, delete, unlock, undo and redo. Saves one PDF, several PDFs or images, with optional compression (pages become images) |
+| GIF maker | Video to GIF, images to GIF, GIF to MP4 |
+| Image editor | Rotate, flip, crop and resize (25–400 %) in one go, as JPG or PNG |
 
 #### Convert & compress
 1. Pick a file from the **Library**, **Photos** or **Files**.
@@ -155,7 +157,17 @@ A hub of one-job tools. Each one works the same way: pick files from the **Libra
 | Video | Quality preset, max resolution (1080p / 720p / 480p), "aim for about N MB" |
 | Image | Longest side or %, quality, strip metadata |
 
-### 📊 System
+### ⚙️ Settings
+- **Downloads:** default video and audio quality, the iPhone-compatible output toggle, and "convert photos to JPG".
+- **Library and storage:** "ask to remove after saving", storage used by Videos, Audio, Photos and PDFs, and **Clear saved items**.
+- **Cookies:** import a `cookies.txt` for each site, with step-by-step help. See which sites have cookies, and replace or remove them. On desktops you can also use a browser's cookies directly (macOS: Safari, Chrome, Firefox; Linux: Chrome, Firefox; Windows: Firefox).
+- **Engine:** the yt-dlp version, **Update**, and the daily check when the app opens. A dot on the Settings tab means an update is available.
+- **Appearance:** light, dark or follow the system.
+- **This device:** opens **System**, see below.
+- **About:** app and engine versions, licences, the rights notice, and **Copy error log** (to your clipboard only).
+- **Developer** (debug builds only): a **Design Gallery** with every UI component and toast.
+
+### 📊 System (in Settings)
 Live device stats. Network, RAM, CPU and GPU update every second with a 60-second graph; battery and storage update every few seconds. Cards also show hardware details. It only shows what your platform can measure. There are no "not available" placeholders.
 
 | Platform | Network ↓ / ↑ | Battery | RAM | CPU | GPU | Storage |
@@ -166,24 +178,15 @@ Live device stats. Network, RAM, CPU and GPU update every second with a 60-secon
 | Windows | ✅ physical adapters | ✅ level, status, time left | ✅ type, manufacturer, speed | ✅ load, chip, cores, threads, max clock | GPU name (no live load) | ✅ drive model, NVMe / SSD, interface |
 | Linux | ✅ physical adapters | ✅ level, status, health %, cycles, design / full / remaining mAh | ✅ | ✅ load, chip, cores, threads, max clock | name; load on AMD (and some Intel) | ✅ drive model, NVMe / SSD, interface |
 
-**Storage** shows used, free and total space, plus how much Media Tool's own files take. **RAM** and **Storage** have a **Test speed** button that measures real read and write speed (and RAM copy speed) in a few seconds; the storage test writes a temporary file and deletes it. It polls only while the tab is on screen.
-
-### ⚙️ Settings
-- **Downloads:** default video and audio quality, the iPhone-compatible output toggle, and "convert photos to JPG".
-- **Library and storage:** "ask to remove after saving", storage used by Videos, Audio, Photos and PDFs, and **Clear saved items**.
-- **Cookies:** import a `cookies.txt` for each site, with step-by-step help. See which sites have cookies, and replace or remove them. On desktops you can also use a browser's cookies directly (macOS: Safari, Chrome, Firefox; Linux: Chrome, Firefox; Windows: Firefox).
-- **Engine:** the yt-dlp version, **Update**, and the daily check when the app opens. A dot on the Settings tab means an update is available.
-- **Appearance:** light, dark or follow the system.
-- **About:** app and engine versions, licences, the rights notice, and **Copy error log** (to your clipboard only).
-- **Developer** (debug builds only): a **Design Gallery** with every UI component and toast.
+**Storage** shows used, free and total space, plus how much Media Tool's own files take. **RAM** and **Storage** have a **Test speed** button that measures real read and write speed (and RAM copy speed) in a few seconds; the storage test writes a temporary file and deletes it. It polls only while the page is on screen.
 
 ## How to use it
 
-1. **Download a video:** open a post in the YouTube, Instagram, TikTok or X app → **Share → Copy link** → open Media Tool → tap **Paste** → **Preview** → pick **Video** and **1080p** → **Download**.
+1. **Download a video:** open a post in the YouTube, Instagram, TikTok or X app → **Share → Copy link** → open Media Tool → tap **Paste** → pick **Video** and **1080p** → **Download**.
 2. **Get the MP3:** do the same, but choose **Audio** and **320 kbps**.
 3. **Save carousel photos:** paste an Instagram, TikTok, Facebook, Threads or X photo post → **Photos** → untick the ones you don't want → **Download N photos**.
 4. **Move it to your gallery:** **Library** → long-press the item → **Save to Photos** → choose whether to remove it from the app.
-5. **Download a whole channel:** paste a YouTube channel or playlist link → **Preview** → tick **Under 5 minutes** (or any group) → **1080p** → **Download N videos**.
+5. **Download a whole channel:** paste a YouTube channel or playlist link → tick **Under 5 minutes** (or any group) → **1080p** → **Download N videos**.
 6. **Back up the Library:** **Library** → **Select** → **Select all** → **Save to folder** → pick a folder.
 7. **Make a video smaller to send:** **Tools** → **Convert & compress** → **From Library** → **Compress** → "aim for about 25 MB" → **Convert** → **Share**.
 8. **Download a private post:** export cookies from a browser where you're logged in to that site (Settings → Cookies shows how) → import them for that site → paste the link again.

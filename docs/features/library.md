@@ -48,7 +48,7 @@ The repository streams every row; filtering, sorting and grouping happen in `Lib
 ## Grid
 
 - Top: `StorageSummary` ("42 items · 3.1 GB"), `LibraryToolbar` (search by title or uploader, `SortMenu`: Newest / Oldest / Largest, **Select** / **Done**), then `LibraryFilterBar`: **All · Videos · Audio · Photos · PDFs** and one chip per site that has items.
-- **Posts are grouped:** items of one post (a carousel download, or a tool's several outputs such as PDF → images or Split) share a `groupId`; the grid shows one card (the first by `groupIndex`) with a count badge. Tapping it opens the [post page](#post-page); its action sheet applies to every item.
+- **Posts are grouped:** items of one post (a carousel download, or a tool's several outputs such as PDF pages as images or separate video clips) share a `groupId`; the grid shows one card (the first by `groupIndex`) with a count badge. Tapping it opens the [post page](#post-page); its action sheet applies to every item.
 - `MediaCard` shows thumbnail, title, site badge, duration, size · format, and a ✓ when saved to Photos or Files (`isSaved`).
 - Tap opens `MediaViewerRoute`, which swipes through the visible single items (grouped posts are left out: they open their own page), or toggles selection while selecting. Long-press / right-click (the card's "more") opens the item's action sheet.
 - States: loading grid (shimmer), error, empty ("Go to Download" switches to the Download tab), and "no matches" when the filter hides everything.

@@ -57,7 +57,7 @@ The bundled binary may be read-only (signed macOS bundle, `Program Files`), so b
 | Playback | `video_player_win` (Media Foundation), registered automatically | None: the Library viewer shows "This file can't be played here" and the preview stays a thumbnail |
 | Background work | No-op (desktops keep running) | No-op |
 | Browser cookies | Firefox (Chrome's app-bound encryption blocks other programs) | Chrome, Firefox |
-| System tab | See [System](../features/system.md) | See [System](../features/system.md) |
+| System page | See [System](../features/system.md) | See [System](../features/system.md) |
 
 ## Window
 

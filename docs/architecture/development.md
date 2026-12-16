@@ -44,7 +44,7 @@ dart run build_runner build
 dart run pigeon --input lib/config/pigeon/media_engine_api.dart     # engine (Android Kotlin, iOS Swift)
 dart run pigeon --input lib/config/pigeon/file_export_api.dart      # Save to Files (Android, iOS)
 dart run pigeon --input lib/config/pigeon/background_work_api.dart  # Android foreground service
-dart run pigeon --input lib/config/pigeon/system_monitor_api.dart   # System tab (Android, iOS, macOS; Windows and Linux read it in Dart)
+dart run pigeon --input lib/config/pigeon/system_monitor_api.dart   # System page (Android, iOS, macOS; Windows and Linux read it in Dart)
 ```
 
 Run `build_runner` after adding or changing any route, injectable class or drift table. Generated Dart clients land in `lib/core/clients/platform/`. `system_monitor_api.dart` writes the same Swift file to both `ios/Runner/SystemMonitor/` and `macos/Runner/SystemMonitor/`; the hand-written `SystemMonitor.swift` next to it is kept in sync by hand.

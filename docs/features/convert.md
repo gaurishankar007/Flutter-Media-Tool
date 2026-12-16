@@ -81,4 +81,4 @@ A video output shorter than the source (see the length check in [Media Engine](.
 - HEIC output on Android, Windows and Linux; WebP output on macOS.
 - Drag and drop onto the Convert screen on the desktops.
 
-More one-job tools (PDF, GIF, trim, mute, resize, rotate & crop) are in [Tools](tools.md).
+The other tools (video and PDF editors, GIF maker, image editor) are in [Tools](tools.md).
