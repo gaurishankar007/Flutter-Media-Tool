@@ -1,6 +1,10 @@
-- iPhone: download the app from the release and install it with SideStore or AltStore (no Mac needed).
-- Recent: links you previewed are listed on the Download page, so you can open them again and download again after something went wrong.
-- The quality sizes in the preview are now accurate (they were 2–4× too big for YouTube) and follow the iPhone-compatible switch.
-- iPhone-compatible video is now on by default only on iPhone and Mac; on Android, Windows and Linux a "Plays on iPhone" option is on the preview.
-- The download speed is steadier.
-- yt-dlp update checks no longer fail on mobile networks, so engine updates are offered again.
+- Video editor: trim, split, reorder and merge clips on one timeline, change or mute their sound, and add music or a voice-over on two extra tracks. It replaces Trim and Mute.
+- Shapes for social media (16:9, 9:16, 4:5, 1:1, 21:9), with zoom and positioning for each clip. Save one video or separate clips.
+- PDF editor: merge, split, reorder, rotate, delete, compress and unlock in one place. Mix PDFs with images, and save as one PDF, several PDFs or images.
+- Undo and redo in both editors.
+- Image editor: rotate, flip, crop and resize an image in one go, with a live preview.
+- GIF maker: video to GIF, images to GIF and GIF to MP4 on one screen.
+- Tools is now a simple grid of five cards.
+- Paste a link and its preview opens by itself; there's no Preview button any more.
+- System moved from its own tab into Settings.
+- Compressing a PDF no longer makes it bigger.
