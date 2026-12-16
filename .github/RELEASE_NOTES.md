@@ -1,10 +1,6 @@
-- Video editor: trim, split, reorder and merge clips on one timeline, change or mute their sound, and add music or a voice-over on two extra tracks. It replaces Trim and Mute.
-- Shapes for social media (16:9, 9:16, 4:5, 1:1, 21:9), with zoom and positioning for each clip. Save one video or separate clips.
-- PDF editor: merge, split, reorder, rotate, delete, compress and unlock in one place. Mix PDFs with images, and save as one PDF, several PDFs or images.
-- Undo and redo in both editors.
-- Image editor: rotate, flip, crop and resize an image in one go, with a live preview.
-- GIF maker: video to GIF, images to GIF and GIF to MP4 on one screen.
-- Tools is now a simple grid of five cards.
-- Paste a link and its preview opens by itself; there's no Preview button any more.
-- System moved from its own tab into Settings.
-- Compressing a PDF no longer makes it bigger.
+- Video editor: add titles, subtitles, captions and watermarks on top of your video.
+- Video editor: 21 colour filters, including Green, Red, Yellow, Warm, Cinema, Vintage and Black & white. Set the strength for each clip, or use one filter on all clips.
+- Video editor: 23 transitions between clips, with a live preview.
+- Video editor: rotate and flip each clip.
+- See CPU, GPU and RAM use while you work in the tools (RAM only on Android; no GPU on iPhone and Windows).
+- Better on phones: the video editor's tools always stay on screen, it has a sideways layout, and the image editor's controls are easier to reach.

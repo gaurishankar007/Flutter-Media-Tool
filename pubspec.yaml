@@ -2,7 +2,7 @@ name: media_tool
 description: "Download and convert videos, audio and photos from YouTube, Facebook, Instagram, Threads, X and TikTok"
 publish_to: 'none'
 
-version: 3.0.0+11
+version: 3.1.0+12
 
 environment:
   sdk: ^3.14.0
