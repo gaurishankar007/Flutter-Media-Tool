@@ -47,7 +47,9 @@ library;
 ///     Tools is one grid: removed its sections and convertBody, added a short text per card and gifMaker.
 ///     Resize image and Rotate & crop became the Image editor: removed resizeImage, resizeImageBody, resize.
 ///     Pasted links open their preview by themselves: DownloadMessages.preview is only its header now.
-const kMessagesVersion = 21;
+/// 22: the video editor turns and flips clips: added ToolsMessages.mirrorClip / flipClip, reworded selectHint.
+///     Added transitions between clips (ToolsMessages.transition, its looks and notes).
+const kMessagesVersion = 22;
 
 /// System notifications for running and finished jobs.
 abstract final class NotificationMessages {
@@ -737,6 +739,9 @@ abstract final class ToolsMessages {
   static const moveRight = 'Move right';
   static const removeSound = 'Mute';
   static const restoreSound = 'Unmute';
+  /// Short, to fit a tool button: left to right, and top to bottom.
+  static const mirrorClip = 'Mirror';
+  static const flipClip = 'Flip';
   static const undo = 'Undo';
   static const redo = 'Redo';
   static const zoomIn = 'Zoom in';
@@ -746,7 +751,7 @@ abstract final class ToolsMessages {
   static const zoom = 'Zoom';
   static const noSound = 'This clip has no sound.';
   static const laneOff = 'The sound of this track is turned off.';
-  static const selectHint = 'Tap a clip to trim, move, zoom or change its volume.';
+  static const selectHint = 'Tap a clip to trim, move, rotate, flip, zoom or change its volume.';
   static const noEditorPreview = "This clip can't be played here, but you can still edit and save it.";
 
   /// Both editors: leave and drop the edit.
@@ -770,6 +775,39 @@ abstract final class ToolsMessages {
   static const fillFrameNote = 'Fills the frame and cuts off what sticks out. Drag the video to choose what shows.';
   static const fitFrameNote = "Shows the whole picture, with black bars where it doesn't fit.";
   static const zoomNote = 'To zoom, pinch the video or tap a clip and use Zoom. Then drag the video to move it.';
+
+  /// Video editor: how one clip goes into the next. {seconds} formatted.
+  static const transition = 'Transition';
+  static const transitionNone = 'None';
+  static const transitionCrossfade = 'Crossfade';
+  static const transitionFadeBlack = 'Fade through black';
+  static const transitionSlide = 'Slide';
+  static const transitionWipe = 'Wipe';
+  static const transitionSwipeUp = 'Swipe up';
+  static const transitionWhip = 'Whip pan';
+  static const transitionZoom = 'Zoom in';
+  static const transitionFlash = 'Flash';
+  static const transitionGlitch = 'Glitch';
+  static const transitionBlur = 'Blur';
+  static const transitionCircle = 'Circle';
+  static const transitionClock = 'Clock';
+  static const transitionDoors = 'Doors';
+  static const transitionSlideBack = 'Slide back';
+  static const transitionSoftWipe = 'Soft wipe';
+  static const transitionSwipeDown = 'Swipe down';
+  static const transitionWhipUp = 'Whip up';
+  static const transitionShutter = 'Shutter';
+  static const transitionIris = 'Iris';
+  static const transitionBox = 'Box';
+  static const transitionSqueeze = 'Squeeze';
+  static const transitionBlinds = 'Blinds';
+  static const transitionGrey = 'Black and white';
+  static const transitionLength = 'Length';
+  static const transitionEverywhere = 'Use between all clips';
+  static const transitionNote =
+      'Both clips show during a transition, so the video gets shorter by its length. Added sound stays where it is.';
+  static String transitionShortened(String seconds) =>
+      'These clips are short, so this transition takes $seconds s.';
 
   /// Video editor: the save sheet. {length} formatted.
   static const save = 'Save';

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:injectable/injectable.dart';
 import 'package:media_tool/core/data/states/data_state.dart';
 import 'package:media_tool/core/errors/error_handler.dart';
@@ -159,7 +161,7 @@ final class MediaToolRunner({
         request.copies ? [_copyClip(request, clips.single, output)] : _composed(request, clips, output),
         output,
         workDir,
-        durationSeconds: clips.fold(0, (total, clip) => total! + clip.length),
+        durationSeconds: request.edit.videoSeconds,
       );
       return;
     }
@@ -209,14 +211,18 @@ final class MediaToolRunner({
     final edit = request.edit;
     final first = clips.first.source;
     final mixes = !request.separate && request.mixesSources;
-    final canvas = mixes || clips.any(edit.reframes)
-        ? edit.shape.sizeFor(first.width ?? 1280, first.height ?? 720)
-        : null;
+    final (width, height) = (first.width ?? 1280, first.height ?? 720);
+    final blends = !request.separate && edit.hasTransitions;
+    final canvas = !mixes && !blends && !clips.any(edit.reframes)
+        ? null
+        : clips.first.quarterTurns.isOdd
+        ? edit.shape.sizeFor(height, width)
+        : edit.shape.sizeFor(width, height);
     return [
       for (final encoder in [if (request.copiesPicture) null, ..._encoders()])
         FfmpegCommandBuilder.editVideo(
           clips: [
-            for (final clip in clips)
+            for (final (index, clip) in clips.indexed)
               (
                 path: clip.source.path,
                 start: clip.start,
@@ -230,10 +236,14 @@ final class MediaToolRunner({
                     : edit.pictureOf(
                         clip,
                         frameRatio: canvas.width / canvas.height,
-                        sourceRatio: clip.source.ratio ?? 16 / 9,
+                        sourceRatio: clip.ratio ?? clip.turnedRatio(16 / 9),
                       ),
                 panX: clip.panX,
                 panY: clip.panY,
+                quarterTurns: clip.quarterTurns,
+                mirrored: clip.mirrored,
+                transition: clip.transition,
+                overlap: index == 0 ? 0 : math.max(0, clips[index - 1].endsAt - clip.at),
               ),
           ],
           sounds: [
@@ -243,7 +253,7 @@ final class MediaToolRunner({
           output: output,
           encoder: encoder,
           canvas: canvas,
-          evenRate: mixes,
+          evenRate: mixes || blends,
           hevcTag: first.videoCodec == 'hevc',
         ),
     ];

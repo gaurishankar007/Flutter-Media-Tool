@@ -52,6 +52,8 @@ class const TimelineClipTile({
                     image: image,
                     from: clip.start / total,
                     to: clip.end / total,
+                    quarterTurns: clip.quarterTurns,
+                    mirrored: clip.mirrored,
                     tint: showsSound ? color.withValues(alpha: 0.3 + 0.7 * clip.volume) : null,
                   ),
                 ),

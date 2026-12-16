@@ -17,6 +17,9 @@ final class const TimelineMetrics({required final bool compact}) {
 
   double get soundTop => ruler + video + gap;
 
+  /// Between the videos and their sound, where the transition buttons sit.
+  double get joinCenter => soundTop - gap / 2;
+
   double top(TimelineLane lane) => switch (lane) {
     .video => ruler,
     .audio1 => soundTop + sound + gap,

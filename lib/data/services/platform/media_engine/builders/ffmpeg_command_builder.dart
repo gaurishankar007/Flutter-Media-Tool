@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:media_tool/domain/models/video_transition.dart';
+
 /// Builds every ffmpeg command line. See docs/engine/ffmpeg_recipes.md.
 abstract final class FfmpegCommandBuilder {
   /// Video encoders to try for an iPhone-compatible MP4, best first, from
@@ -384,7 +386,9 @@ abstract final class FfmpegCommandBuilder {
   /// no sound at all). With a [canvas] every clip is cut and scaled to its
   /// `picture` (the whole picture's size as parts of the canvas; `pan` -1 to 1
   /// picks what shows) on black. [evenRate] makes it 30 fps (clips from
-  /// different files). [sounds] are mixed on top, `at`
+  /// different files). A clip with an `overlap` (seconds) comes in over the end
+  /// of the one before with its `transition`; that needs a [canvas] and
+  /// [evenRate]. [sounds] are mixed on top, `at`
   /// seconds in, and cut where the video ends. With no [encoder] the first
   /// clip's picture is copied (one whole H.264 / HEVC clip); [hevcTag] then
   /// marks HEVC for Apple. See docs/engine/ffmpeg_recipes.md#tools.
@@ -398,6 +402,10 @@ abstract final class FfmpegCommandBuilder {
         ({double width, double height})? picture,
         double panX,
         double panY,
+        int quarterTurns,
+        bool mirrored,
+        VideoTransition transition,
+        double overlap,
       })
     >
     clips,
@@ -432,7 +440,13 @@ abstract final class FfmpegCommandBuilder {
     final base = sounds.isEmpty ? '[a]' : '[base]';
     final graph = [
       for (final (index, clip) in clips.indexed) ...[
-        if (!copies) '[$index:v:0]setpts=PTS-STARTPTS,${framed(clip.picture, clip.panX, clip.panY)}[v$index]',
+        if (!copies)
+          [
+            '[$index:v:0]setpts=PTS-STARTPTS',
+            ..._turns(clip.quarterTurns),
+            if (clip.mirrored) 'hflip',
+            '${framed(clip.picture, clip.panX, clip.panY)}[v$index]',
+          ].join(','),
         // Padded or cut to the picture's length, so later clips stay in sync.
         if (hasSound)
           switch (clip.volume) {
@@ -444,11 +458,12 @@ abstract final class FfmpegCommandBuilder {
       if (copies)
         '[a0]anull$base'
       else
-        [
-          for (var index = 0; index < clips.length; index++) ...['[v$index]', if (hasSound) '[a$index]'],
-          'concat=n=${clips.length}:v=1:a=${hasSound ? 1 : 0}[v]',
-          if (hasSound) base,
-        ].join(),
+        ..._joined(
+          [for (final clip in clips) (length: clip.length, transition: clip.transition, overlap: clip.overlap)],
+          hasSound: hasSound,
+          soundLabel: base,
+          width: canvas?.width ?? 0,
+        ),
       for (final (index, sound) in sounds.indexed)
         [
           '[${clips.length + index}:a:0]asetpts=PTS-STARTPTS',
@@ -569,12 +584,7 @@ abstract final class FfmpegCommandBuilder {
       if (crop != null) 'crop=$crop',
       if (width != null && height != null) 'scale=$width:$height:flags=lanczos',
       if (sharpen) 'unsharp=5:5:0.6:5:5:0.0',
-      ...switch (quarterTurns % 4) {
-        1 => ['transpose=1'],
-        2 => ['transpose=1', 'transpose=1'],
-        3 => ['transpose=2'],
-        _ => const <String>[],
-      },
+      ..._turns(quarterTurns),
       if (flipHorizontal) 'hflip',
       if (flipVertical) 'vflip',
     ];
@@ -597,6 +607,118 @@ abstract final class FfmpegCommandBuilder {
       output,
     ];
   }
+
+  /// The graph steps that join `[v0]`, `[a0]`, `[v1]`… into `[v]` and
+  /// [soundLabel]. Clips between two transitions are joined with hard cuts
+  /// first, then each group is blended into what came before.
+  static List<String> _joined(
+    List<({double length, VideoTransition transition, double overlap})> clips, {
+    required bool hasSound,
+    required String soundLabel,
+    required int width,
+  }) {
+    final groups = <List<int>>[];
+    for (final (index, clip) in clips.indexed) {
+      if (index == 0 || clip.overlap > 0) {
+        groups.add([index]);
+      } else {
+        groups.last.add(index);
+      }
+    }
+    String cut(List<int> group, String video, String sound) => [
+      for (final index in group) ...['[v$index]', if (hasSound) '[a$index]'],
+      'concat=n=${group.length}:v=1:a=${hasSound ? 1 : 0}$video',
+      if (hasSound) sound,
+    ].join();
+    if (groups.length == 1) {
+      return [cut(groups.single, '[v]', soundLabel)];
+    }
+    final steps = <String>[];
+    var length = 0.0;
+    for (final (number, group) in groups.indexed) {
+      final isLast = number == groups.length - 1;
+      steps
+        ..add(cut(group, '[c$number]', '[g$number]'))
+        // xfade wants one steady rate and time base. The last frame is held a
+        // little, in case the picture is shorter than its clip.
+        ..add('[c$number]fps=30,settb=AVTB${isLast ? '' : ',tpad=stop_mode=clone:stop_duration=0.5'}[p$number]');
+      final (:transition, :overlap, length: _) = clips[group.first];
+      if (number > 0) {
+        final from = length - overlap;
+        final (before, beforeSound) = number == 1 ? ('[p0]', '[g0]') : ('[x${number - 1}]', '[y${number - 1}]');
+        steps.add(
+          '$before[p$number]${_transition(transition, from: from, seconds: overlap, width: width)}'
+          '${isLast ? '[v]' : '[x$number]'}',
+        );
+        if (hasSound) {
+          steps.add(
+            '$beforeSound[g$number]acrossfade=d=${_at(overlap)}:c1=qsin:c2=qsin${isLast ? soundLabel : '[y$number]'}',
+          );
+        }
+        length = from;
+      }
+      length += group.fold(0, (total, index) => total + clips[index].length);
+    }
+    return steps;
+  }
+
+  /// xfade, plus motion blur or colour shifts while it runs. The preview draws
+  /// the same looks in `TransitionPicture`.
+  static String _transition(
+    VideoTransition transition, {
+    required double from,
+    required double seconds,
+    required int width,
+  }) {
+    final name = switch (transition) {
+      .none || .crossfade || .glitch => 'fade',
+      .fadeBlack => 'fadeblack',
+      .flash => 'fadewhite',
+      .slide || .whip => 'slideleft',
+      .wipe => 'wipeleft',
+      .slideBack => 'slideright',
+      .softWipe => 'smoothleft',
+      .swipeUp || .whipUp => 'slideup',
+      .swipeDown => 'slidedown',
+      .zoom => 'zoomin',
+      .blur => 'hblur',
+      .circle => 'circleopen',
+      .clock => 'radial',
+      .doors => 'vertopen',
+      .shutter => 'horzopen',
+      .iris => 'circlecrop',
+      .box => 'rectcrop',
+      .squeeze => 'squeezeh',
+      .blinds => 'hlslice',
+      .grey => 'fadegrays',
+    };
+    String during(double start, double end) => 'between(t,${_at(from + seconds * start)},${_at(from + seconds * end)})';
+    final blur = math.max(1, (width * 0.03).round());
+    final shift = math.min(255, math.max(2, (width * 0.03).round()));
+    return [
+      'xfade=transition=$name:duration=${_at(seconds)}:offset=${_at(from)}',
+      if (transition == .whipUp) ...[
+        "avgblur=sizeX=1:sizeY=$blur:enable='${during(0.1, 0.9)}'",
+        "avgblur=sizeX=1:sizeY=$blur:enable='${during(0.25, 0.75)}'",
+      ],
+      if (transition == .whip) ...[
+        "avgblur=sizeX=$blur:sizeY=1:enable='${during(0.1, 0.9)}'",
+        "avgblur=sizeX=$blur:sizeY=1:enable='${during(0.25, 0.75)}'",
+      ],
+      if (transition == .glitch) ...[
+        "chromashift=cbh=$shift:crh=-$shift:enable='${during(0, 0.2)}+${during(0.45, 0.65)}'",
+        "chromashift=cbh=-$shift:crh=$shift:enable='${during(0.25, 0.4)}+${during(0.75, 0.95)}'",
+      ],
+    ].join(',');
+  }
+
+  /// The filters that turn a picture [quarterTurns] clockwise.
+  static List<String> _turns(int quarterTurns) => switch (quarterTurns % 4) {
+    1 => const ['transpose=1'],
+    2 => const ['transpose=1', 'transpose=1'],
+    3 => const ['transpose=2'],
+    _ => const [],
+  };
 
   // One palette for the whole clip: far fewer bands than ffmpeg's default GIF colours.
   static const _gifPalette = 'split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5';

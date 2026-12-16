@@ -11,6 +11,7 @@ import 'package:media_tool/domain/models/timeline_art.dart';
 import 'package:media_tool/domain/models/tool_request.dart';
 import 'package:media_tool/domain/models/video_edit.dart';
 import 'package:media_tool/domain/models/video_shape.dart';
+import 'package:media_tool/domain/models/video_transition.dart';
 import 'package:media_tool/domain/repositories/library_repository.dart';
 import 'package:media_tool/domain/repositories/tool_repository.dart';
 import 'package:media_tool/ui/core/providers/base/base_notifier.dart';
@@ -82,7 +83,7 @@ class VideoEditorNotifier extends BaseNotifier<VideoEditorState> {
       return;
     }
     final first = clip.copyWith(end: clip.start + offset);
-    final second = clip.copyWith(id: _newId(), start: clip.start + offset, at: at);
+    final second = clip.copyWith(id: _newId(), start: clip.start + offset, at: at, transition: .none);
     _apply(
       state.edit.withLane(lane, [
         for (final other in state.edit.lane(lane))
@@ -147,6 +148,42 @@ class VideoEditorNotifier extends BaseNotifier<VideoEditorState> {
         panY: panY?.clamp(-1, 1),
       );
       _apply(state.edit.replacing(.video, framed), tag: 'frame-$id');
+    }
+  });
+
+  /// Turns the selected video clip [quarterTurns] clockwise (negative: the other way).
+  void rotateSelected(int quarterTurns) =>
+      runFlow('editor.rotateSelected', () => _changePicture((clip) => clip.turned(quarterTurns)));
+
+  void flipSelectedHorizontally() =>
+      runFlow('editor.flipSelectedHorizontally', () => _changePicture((clip) => clip.flippedHorizontally));
+
+  void flipSelectedVertically() =>
+      runFlow('editor.flipSelectedVertically', () => _changePicture((clip) => clip.flippedVertically));
+
+  /// How video clip [id] comes in after the one before it.
+  void setTransition(String id, {VideoTransition? transition, double? seconds}) => runFlow('editor.setTransition', () {
+    if (state.edit.find(id) case (.video, final clip)) {
+      final changed = clip.copyWith(
+        transition: transition,
+        transitionSeconds: seconds?.clamp(VideoTransition.minSeconds, VideoTransition.maxSeconds),
+      );
+      _apply(state.edit.replacing(.video, changed), tag: seconds == null ? null : 'transition-$id');
+    }
+  });
+
+  /// Joins every video clip the way [id] comes in.
+  void useTransitionEverywhere(String id) => runFlow('editor.useTransitionEverywhere', () {
+    if (state.edit.find(id) case (.video, final clip)) {
+      _apply(
+        state.edit.withLane(.video, [
+          for (final (index, other) in state.edit.video.indexed)
+            if (index == 0)
+              other
+            else
+              other.copyWith(transition: clip.transition, transitionSeconds: clip.transitionSeconds),
+        ]),
+      );
     }
   });
 
@@ -245,6 +282,12 @@ class VideoEditorNotifier extends BaseNotifier<VideoEditorState> {
     // The clips stay plain without it; nothing to tell the user.
     if (result case SuccessState(:final data?) when ref.mounted && _picked.containsKey(source.path)) {
       state = state.copyWith(art: {...state.art, source.path: data});
+    }
+  }
+
+  void _changePicture(TimelineClip Function(TimelineClip clip) change) {
+    if (state.selected case (.video, final clip)) {
+      _apply(state.edit.replacing(.video, change(clip)));
     }
   }
 

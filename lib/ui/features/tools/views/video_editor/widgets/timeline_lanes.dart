@@ -12,12 +12,14 @@ import 'package:media_tool/ui/core/ui/base/buttons/ghost_button.dart';
 import 'package:media_tool/ui/features/tools/hooks/editor_playback.dart';
 import 'package:media_tool/ui/features/tools/providers/video_editor/video_editor_notifier.dart';
 import 'package:media_tool/ui/features/tools/views/video_editor/widgets/editor_pick.dart';
+import 'package:media_tool/ui/features/tools/views/video_editor/widgets/editor_transition_sheet.dart';
 import 'package:media_tool/ui/features/tools/views/video_editor/widgets/timeline_clip_tile.dart';
 import 'package:media_tool/ui/features/tools/views/video_editor/widgets/timeline_handle.dart';
 import 'package:media_tool/ui/features/tools/views/video_editor/widgets/timeline_metrics.dart';
 import 'package:media_tool/ui/features/tools/views/video_editor/widgets/timeline_playhead.dart';
 import 'package:media_tool/ui/features/tools/views/video_editor/widgets/timeline_ruler.dart';
 import 'package:media_tool/ui/features/tools/views/video_editor/widgets/timeline_sound_clip.dart';
+import 'package:media_tool/ui/features/tools/views/video_editor/widgets/timeline_transition_button.dart';
 import 'package:media_tool/ui/features/tools/views/video_editor/widgets/timeline_trim_handle.dart';
 
 /// The ruler, every clip on its lane, the selected clip's handles and the
@@ -144,6 +146,17 @@ class const TimelineLanes({
                   atStart: atStart,
                   draft: draft,
                   pixelsPerSecond: pixelsPerSecond,
+                ),
+              ),
+          for (final (index, clip) in edit.video.indexed)
+            if (index > 0)
+              Positioned(
+                key: ValueKey('transition-${clip.id}'),
+                left: x(clip.at + edit.overlapAt(index) / 2) - TimelineTransitionButton.size / 2,
+                top: metrics.joinCenter - TimelineTransitionButton.size / 2,
+                child: TimelineTransitionButton(
+                  active: clip.transition != .none,
+                  onPressed: () => showTransitionSheet(context, playback: playback, clipId: clip.id),
                 ),
               ),
           Positioned.fill(

@@ -120,7 +120,12 @@ final class const EditVideoRequest({required final VideoEdit edit}) extends Medi
   /// Clips from several files: all are fitted to the first one's shape.
   bool get mixesSources => clips.any((clip) => clip.source.path != clips.first.source.path);
 
-  /// A clip is zoomed or put in another shape, so its picture is redrawn.
+  /// Clips that don't all have the first one's shape: other files, or parts of
+  /// one file turned differently.
+  bool get mixesShapes =>
+      mixesSources || clips.any((clip) => clip.quarterTurns.isOdd != clips.first.quarterTurns.isOdd);
+
+  /// A clip is turned, zoomed or put in another shape, so its picture is redrawn.
   bool get reframes => clips.any(edit.reframes);
 
   /// Each file is one clip with its sound as it is or gone, so the streams can

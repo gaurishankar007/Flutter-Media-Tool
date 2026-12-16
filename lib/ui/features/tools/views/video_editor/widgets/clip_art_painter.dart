@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
@@ -13,6 +14,10 @@ final class ClipArtPainter({
   /// Waveform: tinted and stretched. Null: a filmstrip, its stills repeated
   /// at their own shape.
   final Color? _tint,
+
+  /// Filmstrip: how each still is turned (clockwise), then mirrored.
+  final int _quarterTurns = 0,
+  final bool _mirrored = false,
 }) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
@@ -32,21 +37,30 @@ final class ClipArtPainter({
       return;
     }
     final frameWidth = width / TimelineArt.frames;
-    final tileWidth = size.height * frameWidth / height;
+    // A still before it's turned: sideways, its width fills the lane's height.
+    final scale = size.height / (_quarterTurns.isOdd ? frameWidth : height);
+    final still = Rect.fromCenter(center: .zero, width: frameWidth * scale, height: height * scale);
+    final tileWidth = _quarterTurns.isOdd ? still.height : still.width;
     final paint = Paint()..filterQuality = .medium;
     for (var x = (visible.left / tileWidth).floor() * tileWidth; x < visible.right; x += tileWidth) {
       final at = _from + (_to - _from) * ((x + tileWidth / 2) / size.width).clamp(0, 1);
       final frame = (at * TimelineArt.frames).floor().clamp(0, TimelineArt.frames - 1);
-      canvas.drawImageRect(
-        _image,
-        Rect.fromLTWH(frame * frameWidth, 0, frameWidth, height),
-        Rect.fromLTWH(x, 0, tileWidth, size.height),
-        paint,
-      );
+      canvas
+        ..save()
+        ..translate(x + tileWidth / 2, size.height / 2)
+        ..scale(_mirrored ? -1 : 1, 1)
+        ..rotate(_quarterTurns * math.pi / 2)
+        ..drawImageRect(_image, Rect.fromLTWH(frame * frameWidth, 0, frameWidth, height), still, paint)
+        ..restore();
     }
   }
 
   @override
   bool shouldRepaint(ClipArtPainter old) =>
-      old._image != _image || old._from != _from || old._to != _to || old._tint != _tint;
+      old._image != _image ||
+      old._from != _from ||
+      old._to != _to ||
+      old._tint != _tint ||
+      old._quarterTurns != _quarterTurns ||
+      old._mirrored != _mirrored;
 }

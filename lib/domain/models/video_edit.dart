@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:equatable/equatable.dart';
 import 'package:media_tool/domain/models/local_media_info.dart';
 import 'package:media_tool/domain/models/video_shape.dart';
+import 'package:media_tool/domain/models/video_transition.dart';
 
 /// The video editor's lanes. The video lane's clips carry their own sound;
 /// the two audio lanes add more on top.
@@ -35,8 +36,47 @@ final class const TimelineClip({
   /// -1 (left, top) to 1 (right, bottom).
   final double panX = 0,
   final double panY = 0,
+
+  /// Video: clockwise quarter turns (0–3), then mirrored left to right when
+  /// [mirrored]. Together they make every turn and flip, each in one way.
+  final int quarterTurns = 0,
+  final bool mirrored = false,
+
+  /// Video: how it comes in after the clip before it, and for how long.
+  /// Unused while it's the first clip; short clips get less time (see
+  /// [VideoEdit.overlapOf]).
+  final VideoTransition transition = .none,
+  final double transitionSeconds = VideoTransition.defaultSeconds,
 }) extends Equatable {
   static const maxZoom = 4.0;
+
+  bool get isTurned => quarterTurns != 0 || mirrored;
+
+  /// [ratio] (width / height) of the source's picture once it's turned.
+  double turnedRatio(double ratio) => quarterTurns.isOdd ? 1 / ratio : ratio;
+
+  /// Width / height as it shows, or null when unknown.
+  double? get ratio => switch (source.ratio) {
+    final ratio? => turnedRatio(ratio),
+    null => null,
+  };
+
+  /// This clip turned [turns] quarters clockwise as it shows; the same part of
+  /// the picture stays in view.
+  TimelineClip turned(int turns) {
+    var (x, y) = (panX, panY);
+    for (var turn = 0; turn < turns % 4; turn++) {
+      (x, y) = (-y, x);
+    }
+    // A mirrored picture turns the other way underneath its mirror.
+    return copyWith(quarterTurns: (quarterTurns + (mirrored ? -turns : turns)) % 4, panX: x, panY: y);
+  }
+
+  /// This clip mirrored left to right as it shows.
+  TimelineClip get flippedHorizontally => copyWith(mirrored: !mirrored, panX: -panX);
+
+  /// This clip mirrored top to bottom as it shows: a half turn and a mirror.
+  TimelineClip get flippedVertically => turned(2).flippedHorizontally;
 
   double get length => end - start;
 
@@ -58,6 +98,10 @@ final class const TimelineClip({
     double? zoom,
     double? panX,
     double? panY,
+    int? quarterTurns,
+    bool? mirrored,
+    VideoTransition? transition,
+    double? transitionSeconds,
   }) => TimelineClip(
     id: id ?? this.id,
     source: source,
@@ -68,17 +112,40 @@ final class const TimelineClip({
     zoom: zoom ?? this.zoom,
     panX: panX ?? this.panX,
     panY: panY ?? this.panY,
+    quarterTurns: quarterTurns ?? this.quarterTurns,
+    mirrored: mirrored ?? this.mirrored,
+    transition: transition ?? this.transition,
+    transitionSeconds: transitionSeconds ?? this.transitionSeconds,
   );
 
   /// Shows the same part of the picture as [other].
-  bool isFramedLike(TimelineClip other) => zoom == other.zoom && panX == other.panX && panY == other.panY;
+  bool isFramedLike(TimelineClip other) =>
+      zoom == other.zoom &&
+      panX == other.panX &&
+      panY == other.panY &&
+      quarterTurns == other.quarterTurns &&
+      mirrored == other.mirrored;
 
   @override
-  List<Object?> get props => [id, source, start, end, at, volume, zoom, panX, panY];
+  List<Object?> get props => [
+    id,
+    source,
+    start,
+    end,
+    at,
+    volume,
+    zoom,
+    panX,
+    panY,
+    quarterTurns,
+    mirrored,
+    transition,
+    transitionSeconds,
+  ];
 }
 
 /// Everything on the video editor's timeline. Video clips always follow each
-/// other without gaps; sounds sit anywhere but never overlap inside a lane.
+/// other without gaps, overlapping only where a transition joins them; sounds sit anywhere but never overlap inside a lane.
 /// See docs/features/tools.md.
 final class const VideoEdit({
   final List<TimelineClip> video = const [],
@@ -141,14 +208,26 @@ final class const VideoEdit({
   /// [separate], and possible: added sound runs across clips, so it needs one video.
   bool get savesSeparately => separate && canSeparate;
 
-  bool get canSeparate => video.length > 1 && heardSounds.isEmpty;
+  bool get canSeparate => video.length > 1 && heardSounds.isEmpty && !hasTransitions;
 
-  /// The video whose size the frame of [clip] follows.
-  LocalMediaInfo frameSourceOf(TimelineClip clip) => savesSeparately ? clip.source : video.first.source;
+  /// How long (seconds) video clip [index] shows together with the one before.
+  double overlapAt(int index) => overlapOf(index > 0 ? video[index - 1] : null, video[index]);
+
+  bool get hasTransitions => [for (var index = 1; index < video.length; index++) overlapAt(index)].any((s) => s > 0);
+
+  /// How long [clip] overlaps [before]. Never more than half of either, so a
+  /// clip's two transitions don't meet.
+  static double overlapOf(TimelineClip? before, TimelineClip clip) => before == null || clip.transition == .none
+      ? 0
+      : math.min(clip.transitionSeconds, math.min(before.length, clip.length) / 2);
+
+  /// The video clip whose size, as it shows, the frame of [clip] follows.
+  TimelineClip frameClipOf(TimelineClip clip) => savesSeparately ? clip : video.first;
 
   /// The size of [clip]'s whole picture in a frame of [frameRatio], as parts of
   /// the frame's sides: over 1 is cut off (see [TimelineClip.panX]), under 1
-  /// leaves bars. The preview and the export both use it.
+  /// leaves bars. [sourceRatio] is the turned picture's. The preview and the
+  /// export both use it.
   ({double width, double height}) pictureOf(
     TimelineClip clip, {
     required double frameRatio,
@@ -160,17 +239,18 @@ final class const VideoEdit({
     return (width: width * clip.zoom, height: height * clip.zoom);
   }
 
-  /// Whether [clip]'s picture is zoomed or put in another shape than its own.
+  /// Whether [clip]'s picture is turned, zoomed or put in another shape than its own.
   bool reframes(TimelineClip clip) {
-    if (clip.zoom > 1.001) {
+    if (clip.isTurned || clip.zoom > 1.001) {
       return true;
     }
     final ratio = shape.ratio;
-    final own = clip.source.ratio;
+    final own = clip.ratio;
     return ratio != null && (own == null || (own / ratio - 1).abs() > 0.01);
   }
 
-  /// This edit with [clips] in [lane]: video clips are laid end to end, sounds
+  /// This edit with [clips] in [lane]: video clips are laid end to end (less
+  /// their transitions), sounds
   /// sorted by when they start.
   VideoEdit withLane(TimelineLane lane, List<TimelineClip> clips) {
     switch (lane) {
@@ -178,6 +258,7 @@ final class const VideoEdit({
         var at = 0.0;
         final packed = <TimelineClip>[];
         for (final clip in clips) {
+          at -= overlapOf(packed.lastOrNull, clip);
           packed.add(clip.copyWith(at: at));
           at += clip.length;
         }
@@ -238,13 +319,15 @@ final class const VideoEdit({
   }
 
   /// The video clips as they're exported: neighbours that go on where the one
-  /// before stopped (a split with nothing removed) become one again.
+  /// before stopped (a split with nothing removed) become one again. They stay
+  /// where they are, so overlaps are read from the timeline, not worked out again.
   List<TimelineClip> get joinedVideo {
     final result = <TimelineClip>[];
     for (final clip in video) {
       if (result.lastOrNull case final last?
           when last.source.path == clip.source.path &&
               (last.end - clip.start).abs() < 0.001 &&
+              clip.transition == .none &&
               last.isFramedLike(clip) &&
               volumeOf(.video, last) == volumeOf(.video, clip)) {
         result.last = last.copyWith(end: clip.end);

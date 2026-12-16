@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:media_tool/domain/models/video_edit.dart';
 import 'package:media_tool/ui/core/themes/app_spacing.dart';
 
-/// [child] ([clip]'s picture) placed in the frame [edit] is saved in: zoomed,
-/// cut off or with black bars. Pinching and dragging report new framing.
+/// The frame [edit] is saved in, around [child] (what shows in it). Pinching and
+/// dragging report new framing for [clip].
 class const FramedClip({
   super.key,
   required final VideoEdit edit,
@@ -21,8 +21,8 @@ class const FramedClip({
   @override
   Widget build(BuildContext context) {
     final startZoom = useRef<double>(1);
-    final sourceRatio = clip.source.ratio ?? playerRatio ?? _defaultRatio;
-    final frameRatio = edit.shape.ratio ?? edit.frameSourceOf(clip).ratio ?? sourceRatio;
+    final sourceRatio = clip.turnedRatio(clip.source.ratio ?? playerRatio ?? _defaultRatio);
+    final frameRatio = edit.shape.ratio ?? edit.frameClipOf(clip).ratio ?? sourceRatio;
     final picture = edit.pictureOf(clip, frameRatio: frameRatio, sourceRatio: sourceRatio);
     return Center(
       child: AspectRatio(
@@ -46,20 +46,7 @@ class const FramedClip({
                   panY: spareY > 1 ? clip.panY - 2 * moved.dy / spareY : null,
                 );
               },
-              child: ClipRRect(
-                borderRadius: AppRadius.mdAll,
-                child: ColoredBox(
-                  color: Colors.black,
-                  child: OverflowBox(
-                    minWidth: width,
-                    maxWidth: width,
-                    minHeight: height,
-                    maxHeight: height,
-                    alignment: Alignment(spareX > 0 ? clip.panX : 0, spareY > 0 ? clip.panY : 0),
-                    child: child,
-                  ),
-                ),
-              ),
+              child: ClipRRect(borderRadius: AppRadius.mdAll, child: child),
             );
           },
         ),

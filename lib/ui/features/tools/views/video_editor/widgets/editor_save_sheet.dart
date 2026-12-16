@@ -51,7 +51,7 @@ class const EditorSaveSheet({super.key}) extends ConsumerWidget {
                     selected: edit.separate,
                     onSelected: (separate) => notifier.setSeparate(separate: separate),
                   ),
-                if (!request.separate && request.mixesSources && edit.shape == .original)
+                if (!request.separate && request.mixesShapes && edit.shape == .original)
                   const OptionNote(text: ToolsMessages.fitNote),
                 if (request.sounds.any((sound) => sound.endsAt > edit.videoSeconds + 0.1))
                   const OptionNote(text: ToolsMessages.soundCutNote),

@@ -9,6 +9,7 @@ import 'package:media_tool/ui/features/tools/hooks/editor_playback.dart';
 import 'package:media_tool/ui/features/tools/providers/video_editor/video_editor_notifier.dart';
 import 'package:media_tool/ui/features/tools/views/video_editor/widgets/editor_frame_sheet.dart';
 import 'package:media_tool/ui/features/tools/views/video_editor/widgets/editor_pick.dart';
+import 'package:media_tool/ui/features/tools/views/video_editor/widgets/editor_transition_sheet.dart';
 import 'package:media_tool/ui/features/tools/widgets/editor_tool_button.dart';
 
 /// Every editing tool: one scrolling row, or several rows when it [wraps]
@@ -37,6 +38,17 @@ class const EditorToolbar({super.key, required final EditorPlayback playback, fi
       }
     }
 
+    /// The clip after the join that's meant: the selected clip's start (the
+    /// first clip: its end), else the join nearest to the playhead.
+    String joinHere() {
+      final clips = state.edit.video;
+      if (index >= 0) {
+        return clips[index == 0 ? 1 : index].id;
+      }
+      final position = playback.position.value;
+      return clips.skip(1).reduce((a, b) => (a.at - position).abs() <= (b.at - position).abs() ? a : b).id;
+    }
+
     final tools = [
       EditorToolButton(
         icon: Symbols.video_call_rounded,
@@ -56,6 +68,13 @@ class const EditorToolbar({super.key, required final EditorPlayback playback, fi
         onPressed: state.isEmpty ? null : () => showAppBottomSheet<void>(context, child: const EditorFrameSheet()),
       ),
       EditorToolButton(
+        icon: Symbols.transition_fade_rounded,
+        label: ToolsMessages.transition,
+        onPressed: state.edit.video.length < 2
+            ? null
+            : () => showTransitionSheet(context, playback: playback, clipId: joinHere()),
+      ),
+      EditorToolButton(
         icon: Symbols.split_scene_rounded,
         label: ToolsMessages.splitClip,
         onPressed: state.isEmpty ? null : () => notifier.split(playback.position.value),
@@ -69,6 +88,26 @@ class const EditorToolbar({super.key, required final EditorPlayback playback, fi
         icon: Symbols.last_page_rounded,
         label: ToolsMessages.endHere,
         onPressed: clip == null ? null : () => trimHere(start: false),
+      ),
+      EditorToolButton(
+        icon: Symbols.rotate_left_rounded,
+        label: ToolsMessages.rotateLeft,
+        onPressed: index >= 0 ? () => notifier.rotateSelected(-1) : null,
+      ),
+      EditorToolButton(
+        icon: Symbols.rotate_right_rounded,
+        label: ToolsMessages.rotateRight,
+        onPressed: index >= 0 ? () => notifier.rotateSelected(1) : null,
+      ),
+      EditorToolButton(
+        icon: Symbols.flip_rounded,
+        label: ToolsMessages.mirrorClip,
+        onPressed: index >= 0 ? notifier.flipSelectedHorizontally : null,
+      ),
+      EditorToolButton(
+        icon: Symbols.swap_vert_rounded,
+        label: ToolsMessages.flipClip,
+        onPressed: index >= 0 ? notifier.flipSelectedVertically : null,
       ),
       EditorToolButton(
         icon: (clip?.volume ?? 1) > 0 ? Symbols.volume_off_rounded : Symbols.volume_up_rounded,
